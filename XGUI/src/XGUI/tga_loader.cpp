@@ -74,7 +74,7 @@ namespace xgui
                 }
 
                 // Flip Y-axis if needed (bottom-left origin)
-                u32 row = (header.image_descriptor & 0x20) ? (image.height - 1 - y) : y;
+                u32 row = image.height - 1 - y; // (header.image_descriptor & 0x20) ? (image.height - 1 - y) : y;
                 u32 idx = (row * image.width + x) * 4;
 
                 image.data[idx] = bgra[2]; // R

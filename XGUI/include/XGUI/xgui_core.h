@@ -49,14 +49,27 @@ namespace xgui
 
         // Rendering state
         u32 shader_program = 0;
+        u32 text_shader_program = 0;
+
         u32 vao = 0;
         u32 vbo = 0;
         u32 ebo = 0;
+
+        u32 text_vao = 0;
+        u32 text_vbo = 0;
+        u32 text_ebo = 0;
 
         // Matrix properties
         f32 screen_width = 800.0f;
         f32 screen_height = 600.0f;
         bool projection_updated = false;
+
+        u32 font_texture = 0;
+        f32 font_char_width = 8.0f;
+        f32 font_char_height = 8.0f;
+        f32 glyph_width = 5.0f;
+        f32 glyph_height = 7.0f;
+        f32 spacing = 1.0f;
 
         // Initialize the context
         static void init();

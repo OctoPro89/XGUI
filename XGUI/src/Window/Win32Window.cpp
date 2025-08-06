@@ -108,7 +108,10 @@ bool Win32Window::ShouldClose() const {
 #include <cstdio>
 
 static void APIENTRY glDebugOutput(GLenum source, GLenum type, unsigned int id, GLenum severity, GLsizei length, const char* message, const void* userParam) {
-    printf("Debug message %u | %s\n", id, message);
+    if (severity != GL_DEBUG_SEVERITY_NOTIFICATION)
+    {
+        printf("Debug message %u | %s\n", id, message);
+    }
 
     if (severity != GL_DEBUG_SEVERITY_NOTIFICATION && severity != GL_DEBUG_SEVERITY_LOW)
     {

@@ -130,20 +130,19 @@
     <ClInclude Include="include\XGUI\xgui.h" />
     <ClInclude Include="include\XGUI\xgui_common.h" />
     <ClInclude Include="include\XGUI\xgui_core.h" />
-    <ClInclude Include="include\XGUI\xgui_texture.h" />
     <ClInclude Include="src\Filesystem.h" />
     <ClInclude Include="src\GLMath.h" />
     <ClInclude Include="src\Window\glad\include\glad\glad.h" />
     <ClInclude Include="src\Window\glad\include\KHR\khrplatform.h" />
     <ClInclude Include="src\Window\Win32Window.h" />
-    <ClInclude Include="include\XGUI\asset_loader.h" />
+    <ClInclude Include="include\XGUI\xgui_font.h" />
     <ClInclude Include="include\XGUI\tga_loader.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\Window\glad\src\glad.c" />
     <ClCompile Include="src\Window\Win32Window.cpp" />
-    <ClCompile Include="src\XGUI\asset_loader.cpp" />
+    <ClCompile Include="src\XGUI\xgui_font.cpp" />
     <ClCompile Include="src\XGUI\tga_loader.cpp" />
     <ClCompile Include="src\XGUI\xgui_core.cpp" />
   </ItemGroup>

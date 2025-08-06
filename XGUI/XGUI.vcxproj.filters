@@ -39,10 +39,7 @@
     <ClInclude Include="include\XGUI\xgui_common.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\XGUI\xgui_texture.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="include\XGUI\asset_loader.h">
+    <ClInclude Include="include\XGUI\xgui_font.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\XGUI\tga_loader.h">
@@ -62,7 +59,7 @@
     <ClCompile Include="src\XGUI\xgui_core.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\XGUI\asset_loader.cpp">
+    <ClCompile Include="src\XGUI\xgui_font.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\XGUI\tga_loader.cpp">
