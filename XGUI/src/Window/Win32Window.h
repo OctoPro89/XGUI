@@ -1,5 +1,6 @@
 #pragma once
 
+#define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
@@ -10,12 +11,14 @@ class Win32Window {
 public:
     typedef void (*EventCallbackFn)(UINT msg, WPARAM wParam, LPARAM lParam);
 
+    Win32Window() {}; // Global constructor
     Win32Window(const char* title, int width, int height); // Initialize the window
     ~Win32Window(); // Destroy the window
 
     void Show(); // Shows the window
     void PollEvents(); // Polls for events like input with the keyboard and mouse
     bool ShouldClose() const; // Checks if the window is supposed to close
+    void NotifyClose();
 
     HWND GetHandle() const { return m_hwnd; } // Gets the raw HWND handle
     HDC GetDeviceContext() const { return m_hdc; }
@@ -28,14 +31,24 @@ public:
     bool IsKeyDown(int vk_code) const;
     void GetMousePosition(int& x, int& y) const;
     bool IsMouseButtonDown(int button) const;
+    float GetMouseWheelDelta() const;
+    void ResetMouseWheelDelta();
+    const bool* GetKeyboardState() const { return &m_keys[0]; }
 
     using KeyCallbackFunc = void(*)(int vk_code, bool pressed);
     using MouseMoveCallbackFunc = void(*)(int x, int y);
     using MouseButtonCallbackFunc = void(*)(int button, bool pressed);
+    using WindowResizeCallbackFunc = void(*)(int width, int height);
+
+    double GetTime() const;
+
+    int GetWidth() const { return m_width; }
+    int GetHeight() const { return m_height; }
 
     void SetKeyCallback(KeyCallbackFunc cb) { m_keyCallback = cb; }
     void SetMouseMoveCallback(MouseMoveCallbackFunc cb) { m_mouseMoveCallback = cb; }
     void SetMouseButtonCallback(MouseButtonCallbackFunc cb) { m_mouseButtonCallback = cb; }
+    void SetWindowResizeAndRenderDuringResizeCallback(WindowResizeCallbackFunc cb) { m_windowResizeCallback = cb; }
 private:
     HWND m_hwnd;
     HDC  m_hdc;
@@ -47,14 +60,16 @@ private:
 
     bool m_keys[256] = { false };
     bool m_mouseButtons[3] = { false };
+    bool m_in_sizemove = false;
     int m_mouseX = 0;
     int m_mouseY = 0;
-
+    float m_mouseDelta;
     int m_width = 0, m_height = 0;
 
     KeyCallbackFunc m_keyCallback = nullptr;
     MouseMoveCallbackFunc m_mouseMoveCallback = nullptr;
     MouseButtonCallbackFunc m_mouseButtonCallback = nullptr;
+    WindowResizeCallbackFunc m_windowResizeCallback = nullptr;
 
     void RegisterWindowClass();
     void CreateAppWindow(const char* title, int width, int height);

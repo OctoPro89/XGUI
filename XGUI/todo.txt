@@ -1,0 +1,11 @@
+fix checkmark positioning aliasing
+- Add word wrap to textbox, focused color
+Optional UUIDS to api for two UI elements that have the same text content
+XGUI window resizing
+dockable parameter
+overlapping buttons
+color pickers
+
+final:
+optimizations
+optimize vectors

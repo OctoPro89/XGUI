@@ -1,9 +1,11 @@
 #include "Win32Window.h"
 
+#include <timeapi.h>
 #include <windowsx.h>
 #include <gl/GL.h>
 
 #pragma comment(lib, "opengl32.lib")
+#pragma comment(lib, "Winmm.lib")
 
 // WGL pixel format attributes
 #define WGL_DRAW_TO_WINDOW_ARB        0x2001
@@ -22,6 +24,7 @@
 #define WGL_CONTEXT_CORE_PROFILE_BIT_ARB 0x00000001
 
 static Win32Window* g_windowInstance = nullptr;
+static LARGE_INTEGER qpc_frequency;
 
 Win32Window::Win32Window(const char* title, int width, int height)
     : m_hwnd(nullptr),
@@ -37,6 +40,9 @@ Win32Window::Win32Window(const char* title, int width, int height)
     g_windowInstance = this;
     RegisterWindowClass();
     CreateAppWindow(title, width, height);
+
+    timeBeginPeriod(1);
+    QueryPerformanceFrequency(&qpc_frequency);
 }
 
 Win32Window::~Win32Window() {
@@ -48,6 +54,7 @@ Win32Window::~Win32Window() {
         DestroyWindow(m_hwnd);
     }
     UnregisterClassA(m_className, m_hInstance);
+    timeEndPeriod(1);
 }
 
 void Win32Window::RegisterWindowClass() {
@@ -103,6 +110,16 @@ bool Win32Window::ShouldClose() const {
     return m_shouldClose;
 }
 
+void Win32Window::NotifyClose() {
+    m_shouldClose = true;
+}
+
+double Win32Window::GetTime() const {
+    LARGE_INTEGER now;
+    QueryPerformanceCounter(&now);
+    return ((double)(now.QuadPart) * 1000.0) / (double)(qpc_frequency.QuadPart);
+}
+
 #ifdef _DEBUG
 
 #include <cstdio>
@@ -147,6 +164,14 @@ bool Win32Window::SetupGLContext() {
     SetPixelFormat(dummyDC, pf, &pfd);
     HGLRC dummyRC = wglCreateContext(dummyDC);
     wglMakeCurrent(dummyDC, dummyRC);
+
+    typedef BOOL(WINAPI* wglSwapIntervalEXTProc)(int);
+    wglSwapIntervalEXTProc wglSwapIntervalEXT =
+        (wglSwapIntervalEXTProc)wglGetProcAddress("wglSwapIntervalEXT");
+
+    if (wglSwapIntervalEXT) {
+        wglSwapIntervalEXT(0); // 0 = VSync off, 1 = VSync on
+    }
 
     // 2. Load wgl extensions
     typedef HGLRC(WINAPI* wglCreateContextAttribsARBProc)(HDC, HGLRC, const int*);
@@ -282,6 +307,12 @@ LRESULT CALLBACK Win32Window::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         if (m_mouseMoveCallback) m_mouseMoveCallback(m_mouseX, m_mouseY);
         return 0;
     }
+    case WM_MOUSEWHEEL:
+    {
+        short delta = GET_WHEEL_DELTA_WPARAM(wParam);
+        m_mouseDelta += (float)delta / (float)WHEEL_DELTA;
+        return 0;
+    }
     case WM_LBUTTONDOWN:
         m_mouseButtons[0] = true;
         if (m_mouseButtonCallback) m_mouseButtonCallback(0, true);
@@ -306,7 +337,28 @@ LRESULT CALLBACK Win32Window::WndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM
         m_mouseButtons[2] = false;
         if (m_mouseButtonCallback) m_mouseButtonCallback(2, false);
         return 0;
+    case WM_ENTERSIZEMOVE:
+        m_in_sizemove = true;
+        return 0;
+    case WM_EXITSIZEMOVE:
+        m_in_sizemove = false;
+        return 0;
+    case WM_SIZE:
+    {
+        m_width = LOWORD(lParam);
+        m_height = HIWORD(lParam);
 
+        if (m_width == 0 || m_height == 0)
+            return 0;
+
+        if (glViewport) { glViewport(0, 0, m_width, m_height); } // OpenGL may not be initialized yet
+
+        if (m_windowResizeCallback) { m_windowResizeCallback(m_width, m_height); }
+
+        SwapBuffers(m_hdc); // Keep rendering
+
+        return 0;
+    }
     default:
         return DefWindowProcA(hwnd, msg, wParam, lParam);
     }
@@ -325,4 +377,13 @@ void Win32Window::GetMousePosition(int& x, int& y) const {
 bool Win32Window::IsMouseButtonDown(int button) const {
     if (button < 0 || button >= 3) return false;
     return m_mouseButtons[button];
+}
+
+float Win32Window::GetMouseWheelDelta() const {
+    return m_mouseDelta;
+}
+
+void Win32Window::ResetMouseWheelDelta()
+{
+    m_mouseDelta = 0.0f;
 }

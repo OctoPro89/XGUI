@@ -42,7 +42,19 @@
     <ClInclude Include="include\XGUI\xgui_font.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="include\XGUI\tga_loader.h">
+    <ClInclude Include="include\XGUI\ximage.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\XGUI\xtruetype.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\XGUI\xgui_colors.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\XGUI\xgui_image.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\XGUI\xgui_rendering_engine.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -53,17 +65,23 @@
     <ClCompile Include="src\Window\Win32Window.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\main.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="src\XGUI\xgui_core.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\XGUI\xgui_font.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\XGUI\tga_loader.cpp">
+    <ClCompile Include="src\XGUI\xgui_image.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\XGUI\xgui_rendering_engine.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\main.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="todo.txt" />
   </ItemGroup>
 </Project>

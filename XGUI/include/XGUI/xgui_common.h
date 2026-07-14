@@ -1,6 +1,9 @@
 #ifndef XGUI_COMMON_H
 #define XGUI_COMMON_H
 
+#define _CRTDBG_MAP_ALLOC
+#include <crtdbg.h>
+
 #include <cstdint>
 
 #define i8 int8_t

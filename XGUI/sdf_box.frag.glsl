@@ -25,5 +25,5 @@ void main() {
     float dist = roundedBoxSDF(p, halfSize, cornerRadius);
     float alpha = 1.0 - smoothstep(0.0, edgeSoftness, dist);
 
-    FragColor = vec4(color.rgb, alpha);
+    FragColor = vec4(color.rgb, alpha * color.a);
 }

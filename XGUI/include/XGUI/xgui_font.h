@@ -6,7 +6,12 @@ namespace xgui
 {
     namespace font
     {
-        i32 fromTGA(const char* filepath);
-        void fontFree(i32 tex_id);
+        struct GlyphInfo {
+            float u0, v0, u1, v1; // texture coords
+            float xoff, yoff;     // offsets for positioning
+            float xadvance;       // advance to next glyph
+        };
+
+        bool loadFontSDF(const char* filename, float pixelHeight, u32* outTexture, GlyphInfo glyphs[128]);
     }
 }
