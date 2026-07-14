@@ -224,7 +224,7 @@ namespace xgui
             
             glBindVertexArray(0);
 
-            if (!font::loadFontSDF("C:/Users/vince/Downloads/Cascadia_Code/static/CascadiaCode-Medium.ttf", s_context->text_size, &s_context->font_texture, &s_context->glyphs[0])) {
+            if (!font::loadFontSDF("C:/Users/nancy/Downloads/Cascadia_Code/static/CascadiaCode-Medium.ttf", s_context->text_size, &s_context->font_texture, &s_context->glyphs[0])) {
                 // Throw error or something
                 __debugbreak();
             }
