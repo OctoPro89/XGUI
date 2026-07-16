@@ -18,7 +18,6 @@ namespace xgui
 	{
 		f32 x;
 		f32 y;
-		i32 layer;
 		u64 submission_id;
 		f32 w;
 		f32 h;
@@ -33,8 +32,7 @@ namespace xgui
 		Rect clip_rect;
 	};
 
-	void xgui_rendering_engine_exec_commands();
+	void xgui_rendering_engine_exec_commands(std::vector<xgui_render_command>& render_commands);
 
-	extern std::vector<xgui_render_command> render_commands;
 	extern u64 global_submission_counter;
 } // namespace xgui

@@ -93,8 +93,6 @@ void render()
     // Begin frame
     xgui::beginFrame(input);
 
-    xgui::beginWindow("XGUI Demo Window", 200.0f, 200.0f, 300.0f, 250.0f, true);
-
     static bool fileMenuOpen = false;
     f32 file_x_off = 0.0f;
 
@@ -128,6 +126,8 @@ void render()
             fileMenuOpen = false;
         }
     }
+
+    xgui::beginWindow("XGUI Demo Window", 200.0f, 200.0f, 300.0f, 250.0f, true);
 
     xgui::WindowedUILayout wlayout{};
     wlayout.UIbegin(0.8f, 20.0f);
@@ -219,6 +219,8 @@ void render()
         xgui::endPopup();
     }
 
+    if (ctx.active_id == 0 && ctx.hot_id == 0 && ctx.input.mouse_down[0]) fileMenuOpen = false;
+
     // End frame
     xgui::endFrame();
 
@@ -230,8 +232,6 @@ void render()
     right = false;
     backspace = false;
     window->ResetMouseWheelDelta();
-
-    if (ctx.active_id == 0 && ctx.input.mouse_down[0]) fileMenuOpen = false;
 }
 
 void resize_and_render_resize(int width, int height)

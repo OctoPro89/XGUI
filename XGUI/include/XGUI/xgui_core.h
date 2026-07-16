@@ -15,6 +15,7 @@ namespace xgui
     // Forward declarations
     struct Context;
     struct Window;
+    struct xgui_render_command;
 
     struct Rect { f32 x, y, w, h; };
     struct Vec2
@@ -120,8 +121,6 @@ namespace xgui
             f32 total_size_x;
         } current_menu_bar;
 
-        i32 current_z = 0;
-
         // Initialize the context
         static void init();
         static void shutdown();
@@ -223,17 +222,22 @@ namespace xgui
     struct Window
     {
         std::string title;
+        u32 id; // from title
         Rect rect;
         Rect old_rect;
         bool docked;
         bool draggable;
         bool dragging = false;
         bool focused = false;
-        bool was_focused = false;
         Vec2 drag_offset;
-        i32 z;
         f32 scroll_y = 0.0f;
         f32 content_height = 0.0f;
+        std::vector<xgui_render_command> commands;
+
+        bool operator==(const Window& other) const {
+            // simple ID check
+            return this->id == other.id;
+        }
     };
 
     // Used for making individual UI layouts
@@ -304,7 +308,6 @@ namespace xgui
             width = width_percent * client_w;
             current_y = start_y;
             spacing = spacing_px;
-            ctx.current_z = win->z;
         }
 
         struct RowButton
@@ -316,6 +319,8 @@ namespace xgui
 
         inline void UIrowButtons(const RowButton* buttons, u32 count, f32 height_px = 30.0f, f32 row_spacing = -1.0f)
         {
+            Context::get().clip = true;
+
             if (!win || count == 0) return;
 
             if (count > MAX_ROW_BUTTONS) count = MAX_ROW_BUTTONS;
@@ -347,6 +352,8 @@ namespace xgui
 
         inline bool UIbutton(const char* label, f32 height_px) 
         {
+            Context::get().clip = true;
+
             if (horizontal)
             {
                 bool pressed = button(label, current_x + (width * 0.5f), current_y, width * 0.3f, height_px);
@@ -365,6 +372,8 @@ namespace xgui
 
         inline void UItext(const char* text, f32 height_px)
         {
+            Context::get().clip = true;
+
             internal::renderText(text, start_x - (width * 0.5f), current_y, Colors::Text);
             current_y += height_px + spacing;
             win->content_height = std::max(
@@ -375,6 +384,8 @@ namespace xgui
 
         inline bool UIslider(const char* label, f32* value, f32 min, f32 max, f32 height_px)
         {
+            Context::get().clip = true;
+
             bool changed = sliderFloat(label, value, min, max, start_x, current_y, width, height_px);
             current_y += height_px + spacing;
             win->content_height = std::max(
@@ -386,6 +397,8 @@ namespace xgui
 
         inline bool UIcheckbox(const char* label, bool* value, f32 height_px)
         {
+            Context::get().clip = true;
+
             bool changed = checkbox(label, value, start_x - (internal::getTextWidth(label) / 2.0f), current_y, height_px);
             current_y += height_px + spacing;
             win->content_height = std::max(
@@ -397,6 +410,8 @@ namespace xgui
 
         inline bool UItextbox(const char* label, char* buffer, size_t buffer_size, f32 height_px)
         {
+            Context::get().clip = true;
+
             bool changed = textbox(label, buffer, buffer_size, start_x, current_y, width, height_px);
             current_y += height_px + spacing;
             win->content_height = std::max(
@@ -408,6 +423,8 @@ namespace xgui
 
         inline void UIimage(u32 gl_id, f32 width_px, f32 height_px, f32 xoff, f32 yoff)
         {
+            Context::get().clip = true;
+
             imageView(gl_id, start_x + xoff, current_y + yoff, width_px, height_px);
             current_y += height_px + spacing + yoff;
             win->content_height = std::max(

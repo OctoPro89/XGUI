@@ -6,7 +6,6 @@
 
 namespace xgui
 {
-    std::vector<xgui_render_command> render_commands;
     u64 global_submission_counter;
 
     static void applyClip(const Context& ctx, const Rect& r)
@@ -297,16 +296,15 @@ namespace xgui
         glBindVertexArray(0);
     }
 
-	void xgui_rendering_engine_exec_commands()
+	void xgui_rendering_engine_exec_commands(std::vector<xgui_render_command>& render_commands)
 	{
+        /*
         std::sort(render_commands.begin(), render_commands.end(),
         [](const xgui_render_command& a, const xgui_render_command& b)
         {
-            if (a.layer != b.layer)
-                return a.layer < b.layer;
-
             return a.submission_id < b.submission_id;
         });
+        */
 
         Context& ctx = Context::get();
 
@@ -355,5 +353,6 @@ namespace xgui
         disableClip();
 
         render_commands.clear();
+        global_submission_counter = 0;
 	}
 } // namespace xgui

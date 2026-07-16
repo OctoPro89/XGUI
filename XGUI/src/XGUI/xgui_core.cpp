@@ -86,7 +86,36 @@ namespace xgui
 
             return out;
         }
+
+        // defines how these commands will be sorted
+        enum {
+            XGUI_COMMAND_RECORDER_DEFAULT = 0,
+            XGUI_COMMAND_RECORDER_WINDOW = 1,
+            XGUI_COMMAND_RECORDER_MENU = 2,
+        };
+
+        static int commandRecorder = XGUI_COMMAND_RECORDER_DEFAULT;
+
+        std::vector<xgui_render_command> render_commands;
+        std::vector<xgui_render_command> menu_render_commands;
     } // anonymous namespace
+
+    static inline void pushCommand(const xgui_render_command& cmd)
+    {
+        Context& ctx = Context::get();
+        switch (commandRecorder)
+        {
+        case XGUI_COMMAND_RECORDER_DEFAULT:
+            render_commands.push_back(cmd);
+            break;
+        case XGUI_COMMAND_RECORDER_WINDOW:
+            ctx.current_window->commands.push_back(cmd);
+            break;
+        case XGUI_COMMAND_RECORDER_MENU:
+            menu_render_commands.push_back(cmd);
+            break;
+        }
+    }
 
     static void renderCheckmark(f32 x, f32 y, f32 size, const Color& color)
     {
@@ -97,7 +126,7 @@ namespace xgui
         cmd.size = size;
         cmd.color = color;
         cmd.render_type = XGUI_RENDER_TYPE_CHECKMARK;
-        render_commands.push_back(cmd);
+        pushCommand(cmd);
     }
 
     static void renderImageView(u32 gl_id, f32 x, f32 y, f32 w, f32 h)
@@ -110,7 +139,7 @@ namespace xgui
         cmd.h = h;
         cmd.gl_id = gl_id;
         cmd.render_type = XGUI_RENDER_TYPE_IMAGEVIEW;
-        render_commands.push_back(cmd);
+        pushCommand(cmd);
     }
 
     static void renderArrowRight(f32 x, f32 y, f32 size, const Color& color)
@@ -122,7 +151,7 @@ namespace xgui
         cmd.size = size;
         cmd.color = color;
         cmd.render_type = XGUI_RENDER_TYPE_RARROW;
-        render_commands.push_back(cmd);
+        pushCommand(cmd);
     }
 
     // Static context instance
@@ -303,11 +332,6 @@ namespace xgui
         ctx.input = input;
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        std::sort(windows.begin(), windows.end(),
-            [](const Window& a, const Window& b) {
-                return a.z < b.z;
-            });
     }
 
     void endFrame()
@@ -316,7 +340,15 @@ namespace xgui
         ctx.hot_id = 0;
         ctx.is_using_cursor = false;
 
-        xgui_rendering_engine_exec_commands();
+        xgui_rendering_engine_exec_commands(render_commands);
+
+        // add window commands here
+        for (auto& wdw : windows)
+        {
+            xgui_rendering_engine_exec_commands(wdw.commands);
+        }
+
+        xgui_rendering_engine_exec_commands(menu_render_commands);
     }
 
     static void drawScrollbar(Window* win)
@@ -391,32 +423,32 @@ namespace xgui
         );
     }
 
-    static i32 next_layer = 0;
-
     void beginWindow(const char* title, f32 x, f32 y, f32 w, f32 h, bool draggable)
     {
+        commandRecorder = XGUI_COMMAND_RECORDER_WINDOW;
+
         x -= (w / 2.0f);
         y -= (h / 2.0f);
+
+        ParsedLabel parsed = parseLabel(title);
+        u32 id = internal::hashString(parsed.id_part);
 
         Context& ctx = Context::get();
 
         // Find or create
         Window* win = nullptr;
         for (auto& wdw : windows)
-            if (wdw.title == title) { win = &wdw; break; }
+            if (wdw.title == parsed.visible) { win = &wdw; break; }
         if (!win) {
-            windows.push_back({ title, {x, y, w, h}, { 0 }, false, draggable });
+            windows.push_back({ parsed.visible, id, {x, y, w, h}, { 0 }, false, draggable });
             win = &windows.back();
         }
-
-        win->z = next_layer++;
 
         f32 title_bar_height = 22.0f; // smaller than before
         f32 view_h = win->rect.h - title_bar_height;
         f32 max_scroll = std::max(0.0f, win->content_height - view_h);
 
-        Rect client = { win->rect.x, win->rect.y + title_bar_height,
-                win->rect.w, win->rect.h - title_bar_height };
+        Rect client = { win->rect.x, win->rect.y + title_bar_height, win->rect.w, win->rect.h - title_bar_height };
 
         if (win->content_height > win->rect.h && internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, client))
         {
@@ -425,6 +457,9 @@ namespace xgui
         }
 
         win->content_height = 0.0f;
+
+        // update state, don't update clip yet or title and title bar won't be rendererd
+        ctx.current_window = win;
 
         // Title bar rect
         Rect title_bar = { win->rect.x, win->rect.y, win->rect.w, title_bar_height };
@@ -436,15 +471,9 @@ namespace xgui
         if (draggable && mouse_over_title && ctx.input.mouse_down[0] && !win->dragging && ctx.active_id == 0) {
             win->dragging = true;
             win->drag_offset = { ctx.input.mouse_pos.x - win->rect.x, ctx.input.mouse_pos.y - win->rect.y };
-            ctx.active_id = internal::hashString(title);
+            ctx.active_id = id;
 
-            // Bring this window to front
-            win->z = next_layer++;
-
-            // Update focus
-            for (auto& wdw : windows)
-                wdw.focused = false;
-            win->focused = true;
+            bringCurrentWindowToFront();
         }
 
         // Stop dragging
@@ -517,21 +546,8 @@ namespace xgui
         Rect bg = { win->rect.x, win->rect.y + title_bar_height, win->rect.w, win->rect.h - title_bar_height };
         internal::renderRect(bg, Color{ 0.1f, 0.1f, 0.1f, 1.0f }, 0.0f);
 
-        /*
-        if (internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, bg) && ctx.input.mouse_down[0]) {
-            next_z += 0.1f;
-            win->z = next_z;
-
-            for (auto& wdw : windows)
-                wdw.focused = false;
-            win->focused = true;
-        }
-        */
-
         ctx.current_clip = bg;
         ctx.clip = true;
-        ctx.current_window = win;
-        ctx.current_z = win->z;
     }
 
     void endWindow() {
@@ -545,6 +561,7 @@ namespace xgui
 
         ctx.current_window = nullptr;
         ctx.clip = false;
+        commandRecorder = XGUI_COMMAND_RECORDER_DEFAULT;
     }
 
     void beginPopup(const char* title, f32 w, f32 h, bool draggable)
@@ -594,14 +611,14 @@ namespace xgui
         else if (ctx.hot_id == id && is_hovered)
             color = Colors::ButtonHover;
 
-        f32 text_width = internal::getTextWidth(label);
+        f32 text_width = internal::getTextWidth(parsed.visible);
         f32 text_height = s_context->text_size / 2.0f;
 
         f32 text_x = x + (w - text_width) * 0.5f;
         f32 text_y = y + (h + text_height) * 0.5f;
 
         internal::renderRect(rect, color, ctx.style.corner_radius);
-        internal::renderText(label, text_x, text_y, Colors::Text);
+        internal::renderText(parsed.visible, text_x, text_y, Colors::Text);
 
         return clicked;
     }
@@ -654,7 +671,7 @@ namespace xgui
             renderCheckmark(x, y, size, Colors::White);
         }
 
-        internal::renderText(label, label_rect.x, label_rect.y, Colors::Text);
+        internal::renderText(parsed.visible, label_rect.x, label_rect.y, Colors::Text);
 
         return toggled;
     }
@@ -716,7 +733,7 @@ namespace xgui
                 internal::renderRect({ x + quarter_size, y_positions[i] + quarter_size, size * 0.5f, size * 0.5f }, Colors::White, 12.0f);
             }
 
-            internal::renderText(labels[i], label_rect.x, label_rect.y, Colors::Text);
+            internal::renderText(parsed.visible, label_rect.x, label_rect.y, Colors::Text);
         }
 
         return retval;
@@ -794,7 +811,7 @@ namespace xgui
         f32 value_x = x + w * 0.5f - (internal::getTextWidth(value_str) * 0.5f);
         f32 value_y = y + (h + (ctx.text_size * 0.5f)) * 0.5f;
 
-        internal::renderText(label, label_x, label_y, Colors::Text);
+        internal::renderText(parsed.visible, label_x, label_y, Colors::Text);
         internal::renderText(value_str, value_x, value_y, Colors::Text);
 
         return (ctx.active_id == id); // True if being dragged
@@ -826,6 +843,13 @@ namespace xgui
 
         const Rect rect = { x, y, w, h };
         bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect);
+
+        // make sure that text selection graphic doesn't go outside the textbox itself
+        Rect before_clip_rect = ctx.current_clip;
+        bool before_clip = ctx.clip;
+
+        ctx.clip = true;
+        ctx.current_clip = rect;
 
         if (!ctx.input.mouse_down[0])
         {
@@ -1075,6 +1099,10 @@ namespace xgui
 
             internal::renderText(txtbx->label, label_x, label_y, Colors::Text);
 
+            // restore state
+            ctx.clip = before_clip;
+            ctx.current_clip = before_clip_rect;
+
             return true;
         }
         else
@@ -1112,20 +1140,27 @@ namespace xgui
             internal::renderText(render_start, x + padding, y + ctx.text_size, Colors::Text);
             internal::renderText(txtbx->label, label_x, label_y, Colors::Text);
 
+            // restore state
+            ctx.clip = before_clip;
+            ctx.current_clip = before_clip_rect;
+
             return false;
         }
     }
 
     void menuBar(f32 height_px)
     {
+        commandRecorder = XGUI_COMMAND_RECORDER_MENU;
         Context& ctx = Context::get();
         internal::renderRect({ 0.0f, 0.0f, ctx.screen_width, height_px }, Colors::MenuBar, 0.0f);
         ctx.current_menu_bar.height = height_px;
         ctx.current_menu_bar.total_size_x = 0.0f;
+        commandRecorder = XGUI_COMMAND_RECORDER_DEFAULT;
     }
 
     bool menuBarItem(const char* text, f32* x_offset)
     {
+        commandRecorder = XGUI_COMMAND_RECORDER_MENU;
         Context& ctx = Context::get();
 
         const f32 x_size = internal::getTextWidth(text) + ctx.style.menu_bar_margin;
@@ -1175,10 +1210,12 @@ namespace xgui
             *x_offset = rect.x;
         }
 
+        commandRecorder = XGUI_COMMAND_RECORDER_DEFAULT;
         return clicked;
     }
 
-    void textblock(const char* text, f32 x, f32 y) {
+    void textblock(const char* text, f32 x, f32 y)
+    {
         Context& ctx = Context::get();
 
         // Adjust coords to top-left system if needed
@@ -1188,78 +1225,113 @@ namespace xgui
         internal::renderText(text, x, y, Colors::Text);
     }
 
-    void bringCurrentWindowToFront() {
-        for (auto& wdw : windows) {
+    void bringCurrentWindowToFront()
+    {
+        Context& ctx = Context::get();
+
+        for (auto& wdw : windows)
+        {
             wdw.focused = false;
-            wdw.was_focused = true;
         }
-        Context::get().current_window->focused = true;
-        Context::get().current_window->z = next_layer++;
+        ctx.current_window->focused = true;
+        
+        std::vector<Window>::iterator it = std::find(windows.begin(), windows.end(), *ctx.current_window);
+
+        // assuming current window is not null, that would be strange
+        // reorder current window to the last one so it's drawn last
+        Window tmp = *it;
+        windows.erase(it);
+        windows.push_back(tmp);
     }
 
-    i32 menu(MenuItem* items, i32 count, f32 x, f32 y, i32 depth) {
+    i32 menu(MenuItem* items, i32 count, f32 x, f32 y, i32 depth)
+    {
+        commandRecorder = XGUI_COMMAND_RECORDER_MENU;
         Context& ctx = Context::get();
 
         const f32 itemHeight = 22.0f;
         f32 menuWidth = 0.0f;
 
-        for (i32 i = 0; i < count; ++i) {
+        for (i32 i = 0; i < count; ++i)
+        {
             const MenuItem& item = items[i];
             f32 width = internal::getTextWidth(item.label);
-            if (item.children) {
+            if (item.children)
+            {
                 width += 10.0f;
             }
 
-            if (width > menuWidth) {
+            if (width > menuWidth)
+            {
                 menuWidth = width;
             }
         }
 
         i32 clickedIndex = -1;
 
-        for (i32 i = 0; i < count; ++i) {
+        for (i32 i = 0; i < count; ++i)
+        {
             MenuItem& item = items[i];
             Rect itemRect = { x, y + (i * itemHeight), menuWidth + 12.0f, itemHeight };
 
+            ParsedLabel parsed = parseLabel(item.label);
+            u32 id = internal::hashString(parsed.id_part);
+
             // Background
             bool hover = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, itemRect);
-            if (hover) {
+            if (hover && ctx.active_id == 0)
+            {
+                ctx.hot_id = id;
                 internal::renderRect(itemRect, Color{ 0.3f, 0.3f, 0.3f, 1.0f }, 0.0f);
             }
-            else {
+            else
+            {
                 internal::renderRect(itemRect, Color{ 0.2f, 0.2f, 0.2f, 1.0f }, 0.0f);
             }
 
             internal::renderText(item.label, x + 6.0f, itemRect.y + itemHeight - 6.0f, Colors::White);
 
-            if (item.children && item.child_count > 0) {
+            if (item.children && item.child_count > 0)
+            {
                 renderArrowRight(x + menuWidth, itemRect.y + 6.0f, 10.0f, Colors::White);
             }
 
-            if (item.children && item.is_open) {
+            if (item.children && item.is_open)
+            {
                 i32 sub = menu(item.children, item.child_count, x + menuWidth + 12.0f, itemRect.y, depth + 1);
-                if (sub != -1) {
+                commandRecorder = XGUI_COMMAND_RECORDER_MENU;
+                if (sub != -1)
+                {
                     item.is_open = false;
+                    commandRecorder = XGUI_COMMAND_RECORDER_DEFAULT;
                     return (i32)((i << 8) | (sub != 0 ? sub /= 256 : sub));
                 }
             }
-            else if (hover) {
-                if (!item.children) {
-                    for (i32 j = 0; j < count; ++j) {
+            else if (hover)
+            {
+                if (!item.children)
+                {
+                    for (i32 j = 0; j < count; ++j)
+                    {
                         items[j].is_open = false;
                     }
 
-                    if (ctx.input.mouse_down[0]) {
+                    if (ctx.input.mouse_down[0])
+                    {
                         ctx.is_using_cursor = true;
+                        ctx.active_id = id;
+                        commandRecorder = XGUI_COMMAND_RECORDER_DEFAULT;
                         return (i32)((i << 8) | 0);
                     }
                 }
-                else if (item.children) {
+                else if (item.children)
+                {
                     item.is_open = true;
                 }
             }
         }
 
+        commandRecorder = XGUI_COMMAND_RECORDER_DEFAULT;
         return clickedIndex;
     }
 
@@ -1344,8 +1416,7 @@ namespace xgui
 
         bool isPointInRect(f32 x, f32 y, const Rect& rect)
         {
-            return x >= rect.x && x <= rect.x + rect.w &&
-                y >= rect.y && y <= rect.y + rect.h;
+            return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
         }
 
         void renderRect(const Rect& rect, const Color& color, f32 corner_radius)
@@ -1361,7 +1432,7 @@ namespace xgui
             cmd.clip_rect = ctx.current_clip;
             cmd.use_clip = ctx.clip;
 
-            render_commands.push_back(cmd);
+            pushCommand(cmd);
         }
 
         void renderText(const char* text, f32 x, f32 y, const Color& color)
@@ -1378,7 +1449,7 @@ namespace xgui
             cmd.clip_rect = ctx.current_clip;
             cmd.use_clip = ctx.clip;
 
-            render_commands.push_back(cmd);
+            pushCommand(cmd);
         }
     }
 }
