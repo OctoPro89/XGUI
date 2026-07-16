@@ -310,6 +310,25 @@ namespace xgui
 
     static std::vector<Window> windows;
 
+    static bool windowCanReceiveInput(Window* win)
+    {
+        Context& ctx = Context::get();
+
+        // Iterate from front to back.
+        for (auto it = windows.rbegin(); it != windows.rend(); ++it)
+        {
+            Rect wholeWindow = { it->rect.x, it->rect.y, it->rect.w, it->rect.h };
+
+            if (internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, wholeWindow))
+            {
+                // first window hit is the front-most one
+                return &(*it) == win;
+            }
+        }
+
+        return false;
+    }
+
     struct Textbox
     {
         const char* label;
@@ -392,7 +411,7 @@ namespace xgui
 
         const u32 id = internal::hashString("scrollbar");
 
-        bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, thumb);
+        bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, thumb) && windowCanReceiveInput(ctx.current_window);
 
         static f32 drag_offset = 0.0f;
 
@@ -416,11 +435,7 @@ namespace xgui
         if (!ctx.input.mouse_down[0] && ctx.active_id == id)
             ctx.active_id = 0;
 
-        internal::renderRect(
-            thumb,
-            hovered ? Color{ 0.6f,0.6f,0.6f,1 } : Color{ 0.4f,0.4f,0.4f,1 },
-            4.0f
-        );
+        internal::renderRect(thumb, hovered ? Color{ 0.6f,0.6f,0.6f,1 } : Color{ 0.4f,0.4f,0.4f,1 }, 4.0f);
     }
 
     void beginWindow(const char* title, f32 x, f32 y, f32 w, f32 h, bool draggable)
@@ -439,7 +454,8 @@ namespace xgui
         Window* win = nullptr;
         for (auto& wdw : windows)
             if (wdw.title == parsed.visible) { win = &wdw; break; }
-        if (!win) {
+        if (!win)
+        {
             windows.push_back({ parsed.visible, id, {x, y, w, h}, { 0 }, false, draggable });
             win = &windows.back();
         }
@@ -468,7 +484,8 @@ namespace xgui
         bool mouse_over_title = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, title_bar);
 
         // Start dragging
-        if (draggable && mouse_over_title && ctx.input.mouse_down[0] && !win->dragging && ctx.active_id == 0) {
+        if (draggable && mouse_over_title && ctx.input.mouse_down[0] && !win->dragging && ctx.active_id == 0 && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window)))
+        {
             win->dragging = true;
             win->drag_offset = { ctx.input.mouse_pos.x - win->rect.x, ctx.input.mouse_pos.y - win->rect.y };
             ctx.active_id = id;
@@ -477,7 +494,8 @@ namespace xgui
         }
 
         // Stop dragging
-        if (!ctx.input.mouse_down[0]) {
+        if (!ctx.input.mouse_down[0])
+        {
             win->dragging = false;
             ctx.active_id = 0;
         }
@@ -485,7 +503,8 @@ namespace xgui
         Color bar_color = win->focused ? Color{ 0.3f, 0.3f, 0.6f, 1.0f } : Color{ 0.2f, 0.2f, 0.2f, 1.0f };
 
         // Drag move / docking
-        if (win->dragging) {
+        if (win->dragging)
+        {
             ctx.is_using_cursor = true;
             win->rect.x = ctx.input.mouse_pos.x - win->drag_offset.x;
             win->rect.y = ctx.input.mouse_pos.y - win->drag_offset.y;
@@ -493,7 +512,8 @@ namespace xgui
 
             bool overDock = false;
 
-            for (const auto& d : ctx.dock_points) {
+            for (const auto& d : ctx.dock_points)
+            {
                 // Dock position in pixels (center)
                 f32 dock_x = d.x_percent * ctx.screen_width;
                 f32 dock_y = d.y_percent * (ctx.screen_height - ctx.current_menu_bar.height);
@@ -584,7 +604,7 @@ namespace xgui
         u32 id = internal::hashString(parsed.id_part);
 
         const Rect rect = { x, y, w, h };
-        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect);
+        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect) && windowCanReceiveInput(ctx.current_window);
 
         // Handle interaction
         bool clicked = false;
@@ -635,7 +655,7 @@ namespace xgui
         const Rect box_rect = { x, y, size, size };
         const Rect label_rect = { x + size + 8.0f, y + (size / 2.0f) + (s_context->text_size / 4.0f), size - size - 8.0f, size };
 
-        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, box_rect);
+        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, box_rect) && windowCanReceiveInput(ctx.current_window);
 
         bool toggled = false;
 
@@ -697,7 +717,7 @@ namespace xgui
             const Rect box_rect = { x, y_positions[i], size, size};
             const Rect label_rect = { x + size + 8.0f, y_positions[i] + (half_size) + (s_context->text_size / 4.0f), size - size - 8.0f, size};
 
-            const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, box_rect);
+            const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, box_rect) && windowCanReceiveInput(ctx.current_window);
 
             // Interaction
             if (is_hovered && ctx.active_id == 0) // Only interact if nothing else is active
@@ -752,7 +772,7 @@ namespace xgui
         corner_radius = (corner_radius != -1.0f) ? corner_radius : ctx.style.corner_radius;
 
         const Rect slider_rect = { x, y, w, h };
-        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, slider_rect);
+        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, slider_rect) && windowCanReceiveInput(ctx.current_window);
 
         // Knob dimensions
         f32 knob_width = h / 2.0f;
@@ -1167,7 +1187,7 @@ namespace xgui
         const u32 id = internal::hashString(text);
         Rect rect = { ctx.current_menu_bar.total_size_x + ctx.style.menu_bar_margin, 0.0f, x_size, ctx.current_menu_bar.height };
         if (*x_offset != 0.0f) { rect.x += *x_offset; }
-        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect);
+        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect) && windowCanReceiveInput(ctx.current_window);
 
         // Handle interaction
         bool clicked = false;
