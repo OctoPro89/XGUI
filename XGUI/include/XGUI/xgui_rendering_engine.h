@@ -32,7 +32,5 @@ namespace xgui
 		Rect clip_rect;
 	};
 
-	void xgui_rendering_engine_exec_commands(std::vector<xgui_render_command>& render_commands);
-
 	extern u64 global_submission_counter;
 } // namespace xgui

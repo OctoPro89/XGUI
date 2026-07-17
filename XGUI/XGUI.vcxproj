@@ -149,15 +149,16 @@
     <ClInclude Include="src\Window\glad\include\KHR\khrplatform.h" />
     <ClInclude Include="src\Window\Win32Window.h" />
     <ClInclude Include="include\XGUI\xgui_font.h" />
+    <ClInclude Include="include\XGUI\impl\xgui_impl_opengl.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp" />
     <ClCompile Include="src\Window\glad\src\glad.c" />
     <ClCompile Include="src\Window\Win32Window.cpp" />
+    <ClCompile Include="src\XGUI\impl\xgui_impl_opengl.cpp" />
     <ClCompile Include="src\XGUI\xgui_font.cpp" />
     <ClCompile Include="src\XGUI\xgui_core.cpp" />
     <ClCompile Include="src\XGUI\xgui_image.cpp" />
-    <ClCompile Include="src\XGUI\xgui_rendering_engine.cpp" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="todo.txt" />

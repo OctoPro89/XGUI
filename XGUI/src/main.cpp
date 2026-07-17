@@ -239,7 +239,11 @@ void resize_and_render_resize(int width, int height)
     auto& ctx = xgui::Context::get();
     ctx.screen_width = (float)width;
     ctx.screen_height = (float)height;
-    ctx.projection_updated = false; // Rebuild projection matrix
+
+    ctx.projection_updated_map.values[0] = false; // Rebuild projection matrix
+    ctx.projection_updated_map.values[1] = false;
+    ctx.projection_updated_map.values[2] = false;
+    ctx.projection_updated_map.values[3] = false;
 
     render();
 }

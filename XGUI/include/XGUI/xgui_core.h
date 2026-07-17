@@ -100,7 +100,35 @@ namespace xgui
         // Matrix properties
         f32 screen_width = 800.0f;
         f32 screen_height = 600.0f;
-        bool projection_updated = false;
+        
+        struct
+        {
+            bool values[4];
+            i32 keys[4];
+
+            inline bool get_value(i32 key) const
+            {
+                for (u8 i = 0; i < 4; ++i)
+                {
+                    if (keys[i] == key) { return values[i]; }
+                }
+
+                // this shouldn't happen
+                __debugbreak();
+                return false;
+            }
+
+            inline void set_value(i32 key, bool value)
+            {
+                for (u8 i = 0; i < 4; ++i)
+                {
+                    if (keys[i] == key) { values[i] = value; return; }
+                }
+
+                __debugbreak();
+
+            }
+        } projection_updated_map;
 
         u32 font_texture = 0;
         font::GlyphInfo glyphs[128];
@@ -122,7 +150,7 @@ namespace xgui
         } current_menu_bar;
 
         // Initialize the context
-        static void init();
+        static bool init();
         static void shutdown();
         static Context& get();
         static inline void addDockPoint(f32 x_percent, f32 y_percent, const char* dock_text = "Dock")
@@ -135,7 +163,7 @@ namespace xgui
     };
 
     // Initialize the UI system
-    XAPI void init();
+    XAPI bool init();
 
 #ifdef XGUIBUILDDYNAMIC
     // Loads OpenGL functions in a DLL context, MUST be called before init if using XGUI.dll

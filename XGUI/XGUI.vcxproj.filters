@@ -57,6 +57,9 @@
     <ClInclude Include="include\XGUI\xgui_rendering_engine.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\XGUI\impl\xgui_impl_opengl.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Window\glad\src\glad.c">
@@ -74,10 +77,10 @@
     <ClCompile Include="src\XGUI\xgui_image.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\XGUI\xgui_rendering_engine.cpp">
+    <ClCompile Include="src\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\main.cpp">
+    <ClCompile Include="src\XGUI\impl\xgui_impl_opengl.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

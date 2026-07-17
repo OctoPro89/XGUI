@@ -1,8 +1,7 @@
 #include <XGUI/xgui_rendering_engine.h>
 #include <XGUI/xgui_core.h>
-#include <Filesystem.h>
+#include <XGUI/impl/xgui_impl_opengl.h>
 
-#include <glad/glad.h>
 #include <string>
 #include <cstring>
 #include <algorithm>
@@ -11,52 +10,6 @@ namespace xgui
 {
     namespace
     {
-        static u32 createShaderProgram(const char* vertexSource, const char* fragmentSource)
-        {
-            u32 vertexShader = glCreateShader(GL_VERTEX_SHADER);
-            glShaderSource(vertexShader, 1, &vertexSource, NULL);
-            glCompileShader(vertexShader);
-            // check for shader compile errors
-            i32 success;
-            char infoLog[512];
-            glGetShaderiv(vertexShader, GL_COMPILE_STATUS, &success);
-            if (!success)
-            {
-                glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
-                printf("Failed to compile vertex shader! | %s\n", infoLog);
-            }
-
-            // fragment shader
-            u32 fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-            glShaderSource(fragmentShader, 1, &fragmentSource, NULL);
-            glCompileShader(fragmentShader);
-            // check for shader compile errors
-            glGetShaderiv(fragmentShader, GL_COMPILE_STATUS, &success);
-            if (!success)
-            {
-                glGetShaderInfoLog(fragmentShader, 512, NULL, infoLog);
-                printf("Failed to compile fragment shader! | %s\n", infoLog);
-            }
-
-            // link shaders
-            u32 program = glCreateProgram();
-            glAttachShader(program, vertexShader);
-            glAttachShader(program, fragmentShader);
-            glLinkProgram(program);
-            // check for linking errors
-            glGetProgramiv(program, GL_LINK_STATUS, &success);
-            if (!success)
-            {
-                glGetProgramInfoLog(program, 512, NULL, infoLog);
-                printf("Failed to link shader program! | %s\n", infoLog);
-            }
-
-            glDeleteShader(vertexShader);
-            glDeleteShader(fragmentShader);
-
-            return program;
-        }
-
         struct ParsedLabel
         {
             const char* visible;
@@ -157,120 +110,31 @@ namespace xgui
     // Static context instance
     static Context* s_context = nullptr;
 
-    void Context::init()
+    bool Context::init()
     {
         if (!s_context)
         {
             s_context = new Context();
 
-            glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
-            
-            const char* vertexShaderSource = Filesystem::readFile("sdf_box.vert.glsl", NULL);
-            const char* fragmentShaderSource = Filesystem::readFile("sdf_box.frag.glsl", NULL);
+#ifdef XGUI_IMPL_OPENGL
+            if (!impl::opengl::init_context_vars()) { return false; }
+#endif // XGUI_IMPL_OPENGL
 
-            s_context->sdf_button_shader_program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
-
-            free((void*)vertexShaderSource);
-            free((void*)fragmentShaderSource);
-
-            vertexShaderSource = Filesystem::readFile("sdf_text.vert.glsl", NULL);
-            fragmentShaderSource = Filesystem::readFile("sdf_text.frag.glsl", NULL);
-
-            s_context->sdf_text_shader_program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
-
-            free((void*)vertexShaderSource);
-            free((void*)fragmentShaderSource);
-
-            vertexShaderSource = Filesystem::readFile("primitive.vert.glsl", NULL);
-            fragmentShaderSource = Filesystem::readFile("primitive.frag.glsl", NULL);
-
-            s_context->primitive_shader_program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
-
-            free((void*)vertexShaderSource);
-            free((void*)fragmentShaderSource);
-
-            vertexShaderSource = Filesystem::readFile("image.vert.glsl", NULL);
-            fragmentShaderSource = Filesystem::readFile("image.frag.glsl", NULL);
-
-            s_context->image_shader_program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
-
-            free((void*)vertexShaderSource);
-            free((void*)fragmentShaderSource);
-
-            glGenVertexArrays(1, &s_context->sdf_button_vao);
-            glGenBuffers(1, &s_context->sdf_button_vbo);
-            glGenBuffers(1, &s_context->sdf_button_ebo);
-            // bind the Vertex Array Object first, then bind and set vertex buffer(s), and then configure vertex attributes(s).
-            glBindVertexArray(s_context->sdf_button_vao);
-
-            glBindBuffer(GL_ARRAY_BUFFER, s_context->sdf_button_vbo);
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, s_context->sdf_button_ebo);
-
-            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(f32), (void*)0);
-            glEnableVertexAttribArray(0);
-
-            glGenVertexArrays(1, &s_context->sdf_text_vao);
-            glGenBuffers(1, &s_context->sdf_text_vbo);
-            glGenBuffers(1, &s_context->sdf_text_ebo);
-
-            glBindVertexArray(s_context->sdf_text_vao);
-
-            glBindBuffer(GL_ARRAY_BUFFER, s_context->sdf_text_vbo);
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, s_context->sdf_text_ebo);
-
-            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(f32), (void*)0);            // Position
-            glEnableVertexAttribArray(0);
-
-            glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(f32), (void*)(2 * sizeof(f32))); // TexCoord
-            glEnableVertexAttribArray(1);
-
-            glGenVertexArrays(1, &s_context->primitive_vao);
-            glGenBuffers(1, &s_context->primitive_vbo);
-            glGenBuffers(1, &s_context->primitive_ebo);
-
-            glBindVertexArray(s_context->primitive_vao);
-
-            glBindBuffer(GL_ARRAY_BUFFER, s_context->primitive_vbo);
-            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, s_context->primitive_ebo);
-
-            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(f32), (void*)0);
-            glEnableVertexAttribArray(0);
-
-            glBindVertexArray(0);
-
-            glGenVertexArrays(1, &s_context->image_vao);
-            glGenBuffers(1, &s_context->image_vbo);
-            glGenBuffers(1, &s_context->image_ebo);
-            
-            glBindVertexArray(s_context->image_vao);
-            glBindBuffer(GL_ARRAY_BUFFER, s_context->image_vbo);
-            
-            glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(f32) * 4, (void*)0); // pos
-            glEnableVertexAttribArray(0);
-            
-            glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(f32) * 4, (void*)(sizeof(f32) * 2)); // uv
-            glEnableVertexAttribArray(1);
-            
-            glBindVertexArray(0);
-
-            if (!font::loadFontSDF("C:/Users/nancy/Downloads/Cascadia_Code/static/CascadiaCode-Medium.ttf", s_context->text_size, &s_context->font_texture, &s_context->glyphs[0])) {
-                // Throw error or something
-                __debugbreak();
-            }
-
-            glDisable(GL_DEPTH_TEST);
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            return font::loadFontSDF("C:/Users/nancy/Downloads/Cascadia_Code/static/CascadiaCode-Medium.ttf", s_context->text_size, &s_context->font_texture, &s_context->glyphs[0]);
         }
+
+        return false;
     }
 
     void Context::shutdown()
     {
         if (s_context)
         {
-            glDeleteProgram(s_context->sdf_button_shader_program);
+#ifdef XGUI_IMPL_OPENGL
+            impl::opengl::shutdown();
+#endif // XGUI_IMPL_OPENGL
 
-            // Continue cleanup
+            // TODO: Continue cleanup
 
             delete s_context;
             s_context = nullptr;
@@ -282,9 +146,9 @@ namespace xgui
         return *s_context;
     }
 
-    void init()
+    bool init()
     {
-        Context::init();
+        return Context::init();
     }
 
 #ifdef XGUIBUILDDYNAMIC
@@ -350,7 +214,9 @@ namespace xgui
         Context& ctx = Context::get();
         ctx.input = input;
 
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+#ifdef XGUI_IMPL_OPENGL
+        impl::opengl::beginFrame();
+#endif // XGUI_IMPL_OPENGL
     }
 
     void endFrame()
@@ -359,15 +225,21 @@ namespace xgui
         ctx.hot_id = 0;
         ctx.is_using_cursor = false;
 
-        xgui_rendering_engine_exec_commands(render_commands);
+#ifdef XGUI_IMPL_OPENGL
+        impl::opengl::execCommands(render_commands);
+#endif // XGUI_IMPL_OPENGL
 
         // add window commands here
         for (auto& wdw : windows)
         {
-            xgui_rendering_engine_exec_commands(wdw.commands);
+#ifdef XGUI_IMPL_OPENGL
+            impl::opengl::execCommands(wdw.commands);
+#endif // XGUI_IMPL_OPENGL
         }
 
-        xgui_rendering_engine_exec_commands(menu_render_commands);
+#ifdef XGUI_IMPL_OPENGL
+        impl::opengl::execCommands(menu_render_commands);
+#endif // XGUI_IMPL_OPENGL
     }
 
     static void drawScrollbar(Window* win)
@@ -411,7 +283,7 @@ namespace xgui
 
         const u32 id = internal::hashString("scrollbar");
 
-        bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, thumb) && windowCanReceiveInput(ctx.current_window);
+        bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, thumb) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
 
         static f32 drag_offset = 0.0f;
 
@@ -604,7 +476,7 @@ namespace xgui
         u32 id = internal::hashString(parsed.id_part);
 
         const Rect rect = { x, y, w, h };
-        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect) && windowCanReceiveInput(ctx.current_window);
+        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
 
         // Handle interaction
         bool clicked = false;
@@ -655,7 +527,7 @@ namespace xgui
         const Rect box_rect = { x, y, size, size };
         const Rect label_rect = { x + size + 8.0f, y + (size / 2.0f) + (s_context->text_size / 4.0f), size - size - 8.0f, size };
 
-        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, box_rect) && windowCanReceiveInput(ctx.current_window);
+        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, box_rect) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
 
         bool toggled = false;
 
@@ -717,7 +589,7 @@ namespace xgui
             const Rect box_rect = { x, y_positions[i], size, size};
             const Rect label_rect = { x + size + 8.0f, y_positions[i] + (half_size) + (s_context->text_size / 4.0f), size - size - 8.0f, size};
 
-            const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, box_rect) && windowCanReceiveInput(ctx.current_window);
+            const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, box_rect) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
 
             // Interaction
             if (is_hovered && ctx.active_id == 0) // Only interact if nothing else is active
@@ -772,7 +644,7 @@ namespace xgui
         corner_radius = (corner_radius != -1.0f) ? corner_radius : ctx.style.corner_radius;
 
         const Rect slider_rect = { x, y, w, h };
-        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, slider_rect) && windowCanReceiveInput(ctx.current_window);
+        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, slider_rect) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
 
         // Knob dimensions
         f32 knob_width = h / 2.0f;
@@ -837,7 +709,7 @@ namespace xgui
         return (ctx.active_id == id); // True if being dragged
     }
 
-    XAPI bool textbox(const char* label, char* buffer, size_t buffer_size, f32 x, f32 y, f32 w, f32 h, f32 corner_radius)
+    bool textbox(const char* label, char* buffer, size_t buffer_size, f32 x, f32 y, f32 w, f32 h, f32 corner_radius)
     {
         Context& ctx = Context::get();
 
@@ -847,7 +719,8 @@ namespace xgui
         Textbox* txtbx = nullptr;
         for (auto& txt : textboxes)
             if (txt.label == parsed.visible && txt.id == id) { txtbx = &txt; break; }
-        if (!txtbx) {
+        if (!txtbx)
+        {
             Textbox box{};
             box.label = parsed.visible;
             box.id = id;
@@ -862,7 +735,7 @@ namespace xgui
         corner_radius = (corner_radius != -1.0f) ? corner_radius : ctx.style.corner_radius;
 
         const Rect rect = { x, y, w, h };
-        bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect);
+        bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
 
         // make sure that text selection graphic doesn't go outside the textbox itself
         Rect before_clip_rect = ctx.current_clip;
@@ -879,7 +752,8 @@ namespace xgui
         // Focus on click
         if (hovered && ctx.input.mouse_down[0] && (ctx.active_id == 0 || ctx.active_id == id))
         {
-            if (!txtbx->dragging) {
+            if (!txtbx->dragging)
+            {
                 // Position cursor based on mouse click
                 f32 click_x = ctx.input.mouse_pos.x - (x + 5.0f) + txtbx->scroll_x;
 
@@ -1187,7 +1061,7 @@ namespace xgui
         const u32 id = internal::hashString(text);
         Rect rect = { ctx.current_menu_bar.total_size_x + ctx.style.menu_bar_margin, 0.0f, x_size, ctx.current_menu_bar.height };
         if (*x_offset != 0.0f) { rect.x += *x_offset; }
-        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect) && windowCanReceiveInput(ctx.current_window);
+        const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect);
 
         // Handle interaction
         bool clicked = false;
