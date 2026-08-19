@@ -18,6 +18,24 @@
       <Platform>x64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Filesystem.h" />
+    <ClInclude Include="src\GLMath.h" />
+    <ClInclude Include="src\Window\Win32Window.h" />
+    <ClInclude Include="src\XGUI\Filesystem.h" />
+    <ClInclude Include="src\XGUI\GLMath.h" />
+    <ClInclude Include="src\XGUI\XGUI\impl\gl_loader\gl_loader.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\Window\Win32Window.cpp" />
+    <ClCompile Include="src\XGUI\XGUI\impl\gl_loader\gl_loader.c" />
+    <ClCompile Include="src\XGUI\XGUI\impl\xgui_impl_opengl.cpp" />
+    <ClCompile Include="src\XGUI\XGUI\xgui_colors.cpp" />
+    <ClCompile Include="src\XGUI\XGUI\xgui_core.cpp" />
+    <ClCompile Include="src\XGUI\XGUI\xgui_font.cpp" />
+    <ClCompile Include="src\XGUI\XGUI\xgui_image.cpp" />
+  </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
     <Keyword>Win32Proj</Keyword>
@@ -134,35 +152,6 @@
       <GenerateDebugInformation>true</GenerateDebugInformation>
     </Link>
   </ItemDefinitionGroup>
-  <ItemGroup>
-    <ClInclude Include="include\XGUI\xgui.h" />
-    <ClInclude Include="include\XGUI\xgui_colors.h" />
-    <ClInclude Include="include\XGUI\xgui_common.h" />
-    <ClInclude Include="include\XGUI\xgui_core.h" />
-    <ClInclude Include="include\XGUI\xgui_image.h" />
-    <ClInclude Include="include\XGUI\xgui_rendering_engine.h" />
-    <ClInclude Include="include\XGUI\ximage.h" />
-    <ClInclude Include="include\XGUI\xtruetype.h" />
-    <ClInclude Include="src\Filesystem.h" />
-    <ClInclude Include="src\GLMath.h" />
-    <ClInclude Include="src\Window\glad\include\glad\glad.h" />
-    <ClInclude Include="src\Window\glad\include\KHR\khrplatform.h" />
-    <ClInclude Include="src\Window\Win32Window.h" />
-    <ClInclude Include="include\XGUI\xgui_font.h" />
-    <ClInclude Include="include\XGUI\impl\xgui_impl_opengl.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="src\main.cpp" />
-    <ClCompile Include="src\Window\glad\src\glad.c" />
-    <ClCompile Include="src\Window\Win32Window.cpp" />
-    <ClCompile Include="src\XGUI\impl\xgui_impl_opengl.cpp" />
-    <ClCompile Include="src\XGUI\xgui_font.cpp" />
-    <ClCompile Include="src\XGUI\xgui_core.cpp" />
-    <ClCompile Include="src\XGUI\xgui_image.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="todo.txt" />
-  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

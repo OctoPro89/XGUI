@@ -1,6 +1,6 @@
 #define XI_IMAGE_IMPLEMENTATION
 #include <XGUI/xgui_image.h>
-#include <glad/glad.h>
+#include "impl/gl_loader/gl_loader.h"
 
 namespace xgui
 {

@@ -60,6 +60,18 @@
     <ClInclude Include="include\XGUI\impl\xgui_impl_opengl.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\XGUI\Window\Win32Window.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\XGUI\XGUI\impl\gl_loader\gl_loader.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\XGUI\Filesystem.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\XGUI\GLMath.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Window\glad\src\glad.c">
@@ -81,6 +93,30 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\XGUI\impl\xgui_impl_opengl.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XGUI\Window\Win32Window.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XGUI\XGUI\impl\gl_loader\gl_loader.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XGUI\XGUI\impl\xgui_impl_opengl.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XGUI\XGUI\xgui_colors.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XGUI\XGUI\xgui_core.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XGUI\XGUI\xgui_font.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XGUI\XGUI\xgui_image.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\XGUI\main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

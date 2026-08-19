@@ -235,7 +235,7 @@ bool Win32Window::SetupGLContext() {
     UnregisterClassA("DummyGL", m_hInstance);
 
     wglMakeCurrent(m_hdc, m_glrc);
-    if (!gladLoadGL()) {
+    if (!gl_loaderLoadGL()) {
         MessageBoxA(0, "Failed to initialize GLAD", "Error", MB_OK | MB_ICONERROR);
         return false;
     }

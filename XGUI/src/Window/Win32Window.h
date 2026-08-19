@@ -4,7 +4,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
-#include <glad/glad.h>
+#include "../XGUI/XGUI/impl/gl_loader/gl_loader.h"
 
 // Class to handle opening, closing, getting input, and other operations regarding windowing from win32
 class Win32Window {

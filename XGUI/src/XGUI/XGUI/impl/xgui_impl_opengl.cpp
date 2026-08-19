@@ -7,8 +7,12 @@
 
 #ifdef XGUI_IMPL_OPENGL
 
-#include <glad/glad.h>
-#include <Filesystem.h>
+#ifdef __EMSCRIPTEN__
+#include <GLES3/gl3.h>
+#else
+#include "gl_loader/gl_loader.h"
+#endif // __EMSCRIPTEN
+#include "../../Filesystem.h"
 
 namespace
 {
@@ -94,10 +98,16 @@ namespace xgui
 			{
                 Context& ctx = Context::get();
 
-                glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
+                glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 
-                const char* vertexShaderSource = Filesystem::readFile("sdf_box.vert.glsl", NULL);
-                const char* fragmentShaderSource = Filesystem::readFile("sdf_box.frag.glsl", NULL);
+#ifdef __EMSCRIPTEN__
+#define SHADER_BASE_DIR "shaders/gles3/"
+#else
+#define SHADER_BASE_DIR "shaders/gl_desktop/"
+#endif // __EMSCRIPTEN__
+
+                const char* vertexShaderSource = Filesystem::readFile(SHADER_BASE_DIR "sdf_box.vert.glsl", NULL);
+                const char* fragmentShaderSource = Filesystem::readFile(SHADER_BASE_DIR "sdf_box.frag.glsl", NULL);
 
                 if (!vertexShaderSource || !fragmentShaderSource) { return false; }
 
@@ -106,8 +116,8 @@ namespace xgui
                 free((void*)vertexShaderSource);
                 free((void*)fragmentShaderSource);
 
-                vertexShaderSource = Filesystem::readFile("sdf_text.vert.glsl", NULL);
-                fragmentShaderSource = Filesystem::readFile("sdf_text.frag.glsl", NULL);
+                vertexShaderSource = Filesystem::readFile(SHADER_BASE_DIR "sdf_text.vert.glsl", NULL);
+                fragmentShaderSource = Filesystem::readFile(SHADER_BASE_DIR "sdf_text.frag.glsl", NULL);
 
                 if (!vertexShaderSource || !fragmentShaderSource) { return false; }
 
@@ -116,8 +126,8 @@ namespace xgui
                 free((void*)vertexShaderSource);
                 free((void*)fragmentShaderSource);
 
-                vertexShaderSource = Filesystem::readFile("primitive.vert.glsl", NULL);
-                fragmentShaderSource = Filesystem::readFile("primitive.frag.glsl", NULL);
+                vertexShaderSource = Filesystem::readFile(SHADER_BASE_DIR "primitive.vert.glsl", NULL);
+                fragmentShaderSource = Filesystem::readFile(SHADER_BASE_DIR "primitive.frag.glsl", NULL);
 
                 if (!vertexShaderSource || !fragmentShaderSource) { return false; }
 
@@ -126,8 +136,8 @@ namespace xgui
                 free((void*)vertexShaderSource);
                 free((void*)fragmentShaderSource);
 
-                vertexShaderSource = Filesystem::readFile("image.vert.glsl", NULL);
-                fragmentShaderSource = Filesystem::readFile("image.frag.glsl", NULL);
+                vertexShaderSource = Filesystem::readFile(SHADER_BASE_DIR "image.vert.glsl", NULL);
+                fragmentShaderSource = Filesystem::readFile(SHADER_BASE_DIR "image.frag.glsl", NULL);
 
                 if (!vertexShaderSource || !fragmentShaderSource) { return false; }
 
@@ -389,10 +399,18 @@ namespace xgui
 
                     font::GlyphInfo& g = ctx.glyphs[c];
 
+                    /*
                     f32 x0 = xpos + g.xoff;
                     f32 y0 = ypos + g.yoff;
                     f32 w = (g.u1 - g.u0) * 512.0f; // atlas size hardcoded to 512
                     f32 h = (g.v1 - g.v0) * 512.0f;
+                    */
+                    const f32 scale = cmd.size / 20.0f;
+                    f32 x0 = xpos + g.xoff * scale;
+                    f32 y0 = ypos + g.yoff * scale;
+
+                    f32 w = (g.u1 - g.u0) * 512.0f * scale;
+                    f32 h = (g.v1 - g.v0) * 512.0f * scale;
 
                     // Positions: z=0.0
                     __vertices__.insert(__vertices__.end(), {
@@ -408,7 +426,8 @@ namespace xgui
                         });
 
                     index_offset += 4;
-                    xpos += g.xadvance; // move to next glyph
+                    xpos += g.xadvance * scale; // account for text size
+                    //xpos += g.xadvance; // move to next glyph
                 }
 
                 // Upload geometry
@@ -432,10 +451,10 @@ namespace xgui
                 glUniform1i(glGetUniformLocation(ctx.image_shader_program, "tex"), 0);
 
                 f32 vertices[] = {
-                    cmd.x,     cmd.y,      0.0f, 0.0f,  // Top-left
-                    cmd.x + cmd.w,   cmd.y,      1.0f, 0.0f,  // Top-right
-                    cmd.x + cmd.w,   cmd.y + cmd.h,    1.0f, 1.0f,  // Bottom-right
-                    cmd.x,     cmd.y + cmd.h,    0.0f, 1.0f   // Bottom-left
+                    cmd.x,         cmd.y,         cmd.u0, cmd.v0, // Top-left
+                    cmd.x + cmd.w, cmd.y,         cmd.u1, cmd.v0, // Top-right
+                    cmd.x + cmd.w, cmd.y + cmd.h, cmd.u1, cmd.v1, // Bottom-right
+                    cmd.x,         cmd.y + cmd.h, cmd.u0, cmd.v1  // Bottom-left
                 };
 
                 u32 indices[] = {

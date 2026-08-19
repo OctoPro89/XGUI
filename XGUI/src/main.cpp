@@ -161,9 +161,9 @@ void render()
 
     wlayout.UItext("Hello World from XGUI!", 20.0f);
 
-    Colors::Text = xgui::Context::get().is_using_cursor ? Color{ 0.3f, 0.9f, 0.15f, 1.0f } : Color{ 0.9f, 0.15f, 0.15f, 1.0f };
+    xgui::Colors::Text = xgui::Context::get().is_using_cursor ? xgui::Colors::Color{ 0.3f, 0.9f, 0.15f, 1.0f } : xgui::Colors::Color{ 0.9f, 0.15f, 0.15f, 1.0f };
     wlayout.UItext("Context::is_using_cursor", 25.0f);
-    Colors::Text = Colors::White;
+    xgui::Colors::Text = xgui::Colors::White;
 
     snprintf(cbuffer, sizeof(cbuffer), "Window Content Height: %.3f", ctx.current_window->content_height);
     wlayout.UItext(cbuffer, 25.0f);
@@ -261,6 +261,7 @@ int main() {
     window->SetWindowResizeAndRenderDuringResizeCallback(resize_and_render_resize);
 
     xgui::init();
+    glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
 
     auto& ctx = xgui::Context::get();
 
