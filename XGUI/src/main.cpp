@@ -39,7 +39,7 @@ void cb(int vkCode, bool isPressed)
     bool shft = m_keys[VK_SHIFT] || m_keys[VK_LSHIFT] || m_keys[VK_RSHIFT];
 
     control = ctrl;
-    shft = shft;
+    shift = shft;
     enter = m_keys[VK_RETURN];
     left = m_keys[VK_LEFT];
     right = m_keys[VK_RIGHT];
@@ -265,10 +265,18 @@ int main() {
 
     auto& ctx = xgui::Context::get();
 
-    xgui::Style style{};
-    style.corner_radius = 5.0f;
+    /*
+    style.window.defaultState = { 0.07f, 0.08f, 0.10f, 1.0f };
+    style.window.corner_radius = 10.0f;
+    style.window.gradient.enabled = true;
+    style.window.gradient.top = { 0.11f, 0.12f, 0.15f, 1.0f };
+    style.window.gradient.bottom = { 0.06f, 0.07f, 0.09f, 1.0f };
+    style.window.border.enabled = true;
+    style.window.border.width = 1.0f;
+    style.window.border.color = { 0.20f, 0.22f, 0.27f, 1.0f };
+    */
 
-    ctx.style = style;
+    xgui::Styles::StyleDefaults(ctx.style);
 
     /*
 

@@ -5,6 +5,7 @@
 #include <XGUI/xgui_font.h>
 #include <XGUI/xgui_image.h>
 #include <XGUI/xgui_colors.h>
+#include <XGUI/xgui_style.h>
 
 #include <vector>
 #include <string>
@@ -23,14 +24,6 @@ namespace xgui
         f32 x, y;
         Vec2(f32 _x, f32 _y) : x(_x), y(_y) {}
         Vec2() : x(0.0f), y(0.0f) {}
-    };
-
-    // Style settings
-    struct Style
-    {
-        f32 corner_radius = 4.0f;
-        f32 menu_bar_margin = 8.0f;
-        f32 menu_padding = 8.0f;
     };
 
     // Input state
@@ -76,7 +69,7 @@ namespace xgui
     // UI context (singleton)
     struct XAPI Context
     {
-        Style style;
+        Styles::Style style;
         InputState input;
         u32 hot_id = 0;
         u32 active_id = 0;
@@ -85,14 +78,14 @@ namespace xgui
         std::vector<DockPoint> dock_points;
 
         // Rendering state
-        u32 sdf_button_shader_program = 0;
+        u32 sdf_box_shader_program = 0;
         u32 sdf_text_shader_program = 0;
         u32 primitive_shader_program = 0;
         u32 image_shader_program = 0;
 
-        u32 sdf_button_vao = 0;
-        u32 sdf_button_vbo = 0;
-        u32 sdf_button_ebo = 0;
+        u32 sdf_box_vao = 0;
+        u32 sdf_box_vbo = 0;
+        u32 sdf_box_ebo = 0;
 
         u32 sdf_text_vao = 0;
         u32 sdf_text_vbo = 0;
@@ -136,7 +129,6 @@ namespace xgui
 
                 // this shouldn't happen
                 //__debugbreak();
-
             }
         } projection_updated_map;
 
@@ -207,16 +199,16 @@ namespace xgui
     XAPI bool button(const char* label, f32 x, f32 y, f32 w = 100.0f, f32 h = 30.0f);
 
     // Checkbox control
-    XAPI bool checkbox(const char* label, bool* value, f32 x, f32 y, f32 size, f32 corner_radius = -1.0f);
+    XAPI bool checkbox(const char* label, bool* value, f32 x, f32 y, f32 size);
 
     // Radio button control, returns index of selected radio, -1 if none
     XAPI int radioButtons(const char** labels, bool* values, int count, f32 x, f32* y_positions, f32 size);
 
     // Slider control
-    XAPI bool sliderFloat(const char* label, f32* value, f32 min, f32 max, f32 x, f32 y, f32 w, f32 h, f32 corner_radius = -1.0f);
+    XAPI bool sliderFloat(const char* label, f32* value, f32 min, f32 max, f32 x, f32 y, f32 w, f32 h);
 
     // Textbox control
-    XAPI bool textbox(const char* label, char* buffer, size_t buffer_size, f32 x, f32 y, f32 w, f32 h, f32 corner_radius = -1.0f);
+    XAPI bool textbox(const char* label, char* buffer, size_t buffer_size, f32 x, f32 y, f32 w, f32 h);
 
     // Menu bar control
     XAPI void menuBar(f32 height_px);
@@ -226,9 +218,6 @@ namespace xgui
 
     // Textblock control
     XAPI void textblock(const char* text, f32 x, f32 y);
-
-    // Helpers
-    XAPI void bringCurrentWindowToFront();
 
     struct MenuItem
     {
@@ -264,7 +253,7 @@ namespace xgui
         XAPI u32 hashString(const char* str);
         XAPI bool isPointInRect(f32 x, f32 y, const Rect& rect);
 
-        XAPI void renderRect(const Rect& rect, const Colors::Color& color, f32 corner_radius = 0.0f);
+        XAPI void renderRect(const Rect& rect, const Styles::RectStyle& rectStyle, UIState::State uiState);
         XAPI void renderText(const char* text, f32 x, f32 y, const Colors::Color& color);
     }
 
@@ -314,9 +303,9 @@ namespace xgui
             return pressed;
         }
 
-        inline bool UIslider(const char* label, f32* value, f32 min, f32 max, f32 height_px, f32 corner_radius = -1.0f)
+        inline bool UIslider(const char* label, f32* value, f32 min, f32 max, f32 height_px)
         {
-            bool changed = sliderFloat(label, value, min, max, start_x, current_y, width, height_px, corner_radius);
+            bool changed = sliderFloat(label, value, min, max, start_x, current_y, width, height_px);
             current_y += height_px + spacing;
             return changed;
         }

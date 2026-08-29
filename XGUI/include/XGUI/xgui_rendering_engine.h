@@ -2,6 +2,7 @@
 
 #include <XGUI/xgui_common.h>
 #include <XGUI/xgui_core.h>
+#include <XGUI/xgui_style.h>
 
 namespace xgui
 {
@@ -34,6 +35,9 @@ namespace xgui
 		xgui_render_type render_type;
 		bool use_clip = false;
 		Rect clip_rect;
+
+		UIState::State ui_state;
+		Styles::RectStyle rect_style;
 	};
 
 	extern u64 global_submission_counter;

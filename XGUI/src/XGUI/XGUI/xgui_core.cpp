@@ -43,6 +43,30 @@ namespace xgui
         std::vector<xgui_render_command> render_commands;
         std::vector<xgui_render_command> menu_render_commands;
         std::vector<xgui_render_command> top_render_commands;
+
+        static std::vector<Window> windows;
+        static Window* currentBringWindowToFront = nullptr;
+
+        void bringWindowToFront(Window* win)
+        {
+            Context& ctx = Context::get();
+
+            for (auto& wdw : windows)
+            {
+                wdw.focused = false;
+            }
+            win->focused = true;
+
+            std::vector<Window>::iterator it = std::find(windows.begin(), windows.end(), *win);
+
+            // assuming current window is not null, that would be strange
+            // reorder current window to the last one so it's drawn last
+            Window tmp = *it;
+            windows.erase(it);
+            windows.push_back(tmp);
+
+            currentBringWindowToFront = nullptr;
+        }
     } // anonymous namespace
 
     static inline void pushCommand(const xgui_render_command& cmd)
@@ -74,6 +98,7 @@ namespace xgui
         cmd.size = size;
         cmd.color = color;
         cmd.render_type = XGUI_RENDER_TYPE_CHECKMARK;
+        cmd.rect_style = Context::get().style.checkbox;
         pushCommand(cmd);
     }
 
@@ -176,8 +201,6 @@ namespace xgui
         Context::shutdown();
     }
 
-    static std::vector<Window> windows;
-
     static bool windowCanReceiveInput(Window* win)
     {
         Context& ctx = Context::get();
@@ -248,6 +271,11 @@ namespace xgui
 #ifdef XGUI_IMPL_OPENGL
         impl::opengl::execCommands(top_render_commands);
 #endif // XGUI_IMPL_OPENGL
+
+        if (currentBringWindowToFront)
+        {
+            bringWindowToFront(currentBringWindowToFront);
+        }
     }
 
     static void drawScrollbar(Window* win)
@@ -271,7 +299,8 @@ namespace xgui
         };
 
         // background
-        internal::renderRect(bar_rect, { 0.15f,0.15f,0.15f,1 }, 4.0f + 0.02f);
+        // TODO: check
+        internal::renderRect(bar_rect, ctx.style.scrollBarBackground, UIState::Default);
 
         // thumb size proportional
         f32 thumb_h = std::max((view_h / content_h) * view_h, 20.0f);
@@ -289,9 +318,11 @@ namespace xgui
             thumb_h
         };
 
+        // TODO: fix
         const u32 id = internal::hashString("scrollbar");
 
         bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, thumb) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
+        bool dragging = false;
 
         static f32 drag_offset = 0.0f;
 
@@ -303,6 +334,7 @@ namespace xgui
 
         if (ctx.active_id == id)
         {
+            dragging = true;
             ctx.is_using_cursor = true;
 
             f32 new_y = ctx.input.mouse_pos.y - drag_offset;
@@ -314,8 +346,8 @@ namespace xgui
 
         if (!ctx.input.mouse_down[0] && ctx.active_id == id)
             ctx.active_id = 0;
-
-        internal::renderRect(thumb, hovered ? Colors::Color{ 0.6f,0.6f,0.6f,1 } : Colors::Color{ 0.4f,0.4f,0.4f,1 }, 4.0f);
+        
+        internal::renderRect(thumb, ctx.style.scrollBar, dragging ? UIState::Pressed : hovered ? UIState::Hovered : UIState::Default);
     }
 
     void beginWindow(const char* title, f32 x, f32 y, f32 w, f32 h, bool draggable)
@@ -369,7 +401,8 @@ namespace xgui
             win->drag_offset = { ctx.input.mouse_pos.x - win->rect.x, ctx.input.mouse_pos.y - win->rect.y };
             ctx.active_id = id;
 
-            bringCurrentWindowToFront();
+            currentBringWindowToFront = win;
+            //bringCurrentWindowToFront();
         }
 
         // Stop dragging
@@ -378,8 +411,6 @@ namespace xgui
             win->dragging = false;
             ctx.active_id = 0;
         }
-
-        Colors::Color bar_color = win->focused ? Colors::Color{ 0.3f, 0.3f, 0.6f, 1.0f } : Colors::Color{ 0.2f, 0.2f, 0.2f, 1.0f };
 
         // Drag move / docking
         if (win->dragging)
@@ -410,7 +441,8 @@ namespace xgui
                 };
 
                 // Draw dock rect with some transparency
-                internal::renderRect(dockRect, { bar_color.r, bar_color.g, bar_color.b, 0.5f }, ctx.style.corner_radius);
+                // TODO: own style
+                internal::renderRect(dockRect, ctx.style.windowBar, UIState::Default);
 
                 // Draw dock label roughly centered
                 f32 text_width = internal::getTextWidth(d.dock_text);
@@ -438,12 +470,12 @@ namespace xgui
         }
 
         // Render
-        internal::renderRect(title_bar, bar_color, 0.0f);
+        internal::renderRect(title_bar, ctx.style.windowBar, win->focused ? UIState::Pressed : mouse_over_title ? UIState::Hovered : UIState::Default);
         internal::renderText(title, win->rect.x + 6.0f, win->rect.y + title_bar_height - 6.0f, Colors::White);
 
         // Window background
         Rect bg = { win->rect.x, win->rect.y + title_bar_height, win->rect.w, win->rect.h - title_bar_height };
-        internal::renderRect(bg, Colors::Color{ 0.1f, 0.1f, 0.1f, 1.0f }, 0.0f);
+        internal::renderRect(bg, ctx.style.windowBackground, UIState::Default);
 
         ctx.current_clip = bg;
         ctx.clip = true;
@@ -467,7 +499,7 @@ namespace xgui
     {
         Context& ctx = Context::get();
         beginWindow(title, ctx.screen_width * 0.5f, ctx.screen_height * 0.5f, w, h, draggable);
-        bringCurrentWindowToFront();
+        currentBringWindowToFront = ctx.current_window;
     }
 
     void endPopup() { endWindow(); }
@@ -504,11 +536,11 @@ namespace xgui
         }
 
         // Render
-        Colors::Color color = Colors::Button;
+        UIState::State state = UIState::Default;
         if (ctx.active_id == id)
-            color = Colors::ButtonClicked;
+            state = UIState::Pressed;
         else if (ctx.hot_id == id && is_hovered)
-            color = Colors::ButtonHover;
+            state = UIState::Hovered;
 
         f32 text_width = internal::getTextWidth(parsed.visible);
         f32 text_height = s_context->text_size / 2.0f;
@@ -516,13 +548,13 @@ namespace xgui
         f32 text_x = x + (w - text_width) * 0.5f;
         f32 text_y = y + (h + text_height) * 0.5f;
 
-        internal::renderRect(rect, color, ctx.style.corner_radius);
+        internal::renderRect(rect, ctx.style.button, state);
         internal::renderText(parsed.visible, text_x, text_y, Colors::Text);
 
         return clicked;
     }
 
-    bool checkbox(const char* label, bool* value, f32 x, f32 y, f32 size, f32 corner_radius)
+    bool checkbox(const char* label, bool* value, f32 x, f32 y, f32 size)
     {
         // Adjust to top left coordinate sytem
         x -= (size / 2.0f);
@@ -557,13 +589,13 @@ namespace xgui
         }
 
         // Style
-        Colors::Color box_color = Colors::Checkbox;
+        UIState::State state = UIState::Default;
         if (ctx.active_id == id)
-            box_color = Colors::CheckboxClicked;
+            state = UIState::Pressed;
         else if (ctx.hot_id == id && is_hovered)
-            box_color = Colors::CheckboxHover;
+            state = UIState::Hovered;
 
-        internal::renderRect(box_rect, box_color, corner_radius != -1.0f ? corner_radius : ctx.style.corner_radius);
+        internal::renderRect(box_rect, ctx.style.checkbox, state);
 
         if (*value)
         {
@@ -618,18 +650,18 @@ namespace xgui
             }
 
             // Style
-            Colors::Color box_color = Colors::Checkbox;
+            UIState::State state = UIState::Default;
             if (ctx.active_id == id)
-                box_color = Colors::CheckboxClicked;
+                state = UIState::Pressed;
             else if (ctx.hot_id == id && is_hovered)
-                box_color = Colors::CheckboxHover;
+                state = UIState::Hovered;
 
-            internal::renderRect(box_rect, box_color, 12.0f);
+            internal::renderRect(box_rect, ctx.style.radioButtonBackground, state);
 
             if (values[i])
             {
                 f32 quarter_size = half_size * 0.5f;
-                internal::renderRect({ x + quarter_size, y_positions[i] + quarter_size, size * 0.5f, size * 0.5f }, Colors::White, 12.0f);
+                internal::renderRect({ x + quarter_size, y_positions[i] + quarter_size, size * 0.5f, size * 0.5f }, ctx.style.radioButton, UIState::Default);
             }
 
             internal::renderText(parsed.visible, label_rect.x, label_rect.y, Colors::Text);
@@ -638,7 +670,7 @@ namespace xgui
         return retval;
     }
 
-    bool sliderFloat(const char* label, f32* value, f32 min, f32 max, f32 x, f32 y, f32 w, f32 h, f32 corner_radius)
+    bool sliderFloat(const char* label, f32* value, f32 min, f32 max, f32 x, f32 y, f32 w, f32 h)
     {
         // Adjust to top-left coordinate system
         x -= (w / 2.0f);
@@ -647,8 +679,6 @@ namespace xgui
         Context& ctx = Context::get();
         ParsedLabel parsed = parseLabel(label);
         u32 id = internal::hashString(parsed.id_part);
-
-        corner_radius = (corner_radius != -1.0f) ? corner_radius : ctx.style.corner_radius;
 
         const Rect slider_rect = { x, y, w, h };
         const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, slider_rect) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
@@ -688,7 +718,7 @@ namespace xgui
         }
 
         // Background bar
-        internal::renderRect(slider_rect, Colors::Slider, corner_radius);
+        internal::renderRect(slider_rect, ctx.style.sliderBar, UIState::Default);
 
         // Knob position (centered on value_frac)
         Rect knob_rect = {
@@ -697,7 +727,8 @@ namespace xgui
             knob_width,
             h
         };
-        internal::renderRect(knob_rect, is_hovered ? Colors::SliderHover : Colors::SliderKnob, corner_radius);
+        // TODO:
+        internal::renderRect(knob_rect, ctx.style.sliderKnob, is_hovered ? UIState::Hovered : UIState::Default);
 
         // Draw label and value
         char value_str[32];
@@ -716,7 +747,7 @@ namespace xgui
         return (ctx.active_id == id); // True if being dragged
     }
 
-    bool textbox(const char* label, char* buffer, size_t buffer_size, f32 x, f32 y, f32 w, f32 h, f32 corner_radius)
+    bool textbox(const char* label, char* buffer, size_t buffer_size, f32 x, f32 y, f32 w, f32 h)
     {
         Context& ctx = Context::get();
 
@@ -738,8 +769,6 @@ namespace xgui
         // Adjust coords to top-left system if needed
         x -= (w / 2.0f);
         y -= (h / 2.0f);
-
-        corner_radius = (corner_radius != -1.0f) ? corner_radius : ctx.style.corner_radius;
 
         const Rect rect = { x, y, w, h };
         bool hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect) && (ctx.current_window == nullptr || windowCanReceiveInput(ctx.current_window));
@@ -941,7 +970,7 @@ namespace xgui
             if (txtbx->scroll_x < 0) txtbx->scroll_x = 0;
 
             // Draw background
-            internal::renderRect(rect, Colors::TextboxFocused, corner_radius);
+            internal::renderRect(rect, ctx.style.textbox, UIState::Pressed);
 
             // Draw selection
             if (txtbx->selection_start != txtbx->selection_end)
@@ -956,7 +985,8 @@ namespace xgui
                 for (size_t i = sel_start; i < sel_end; i++)
                     sel_w += ctx.glyphs[(u8)buffer[i]].xadvance;
 
-                internal::renderRect({ sel_x, y + 4.0f, sel_w, h - 8.0f }, Colors::TextboxSelection, 0.0f);
+                // TODO:
+                internal::renderRect({ sel_x, y + 4.0f, sel_w, h - 8.0f }, ctx.style.textboxSelectedText, UIState::Default);
             }
 
             f32 padding = 4.0f; // left/right padding
@@ -992,7 +1022,7 @@ namespace xgui
                 for (size_t i = 0; i < txtbx->cursor_pos; i++)
                     caret_draw_x += ctx.glyphs[(u8)buffer[i]].xadvance;
 
-                internal::renderRect({ caret_draw_x, y + 4.0f, 1.0f, h - 8.0f }, Colors::Text, 0.0f);
+                internal::renderRect({ caret_draw_x, y + 4.0f, 1.0f, h - 8.0f }, ctx.style.textboxCaret, UIState::Default);
             }
 
             f32 label_y = y - (h * 0.1f);
@@ -1009,7 +1039,7 @@ namespace xgui
         else
         {
             // Inactive box
-            internal::renderRect(rect, hovered ? Colors::TextboxHover : Colors::TextboxUnfocused, corner_radius);
+            internal::renderRect(rect, ctx.style.textbox, hovered ? UIState::Hovered : UIState::Default);
 
             f32 label_y = y - (h * 0.1f);
             f32 label_x = x + w * 0.5f - (w * 0.5f);
@@ -1053,7 +1083,7 @@ namespace xgui
     {
         Context& ctx = Context::get();
         ctx.commandRecorder = XGUI_COMMAND_RECORDER_MENU;
-        internal::renderRect({ 0.0f, 0.0f, ctx.screen_width, height_px }, Colors::MenuBar, 0.0f);
+        internal::renderRect({ 0.0f, 0.0f, ctx.screen_width, height_px }, ctx.style.menuBar.barStyle, UIState::Default);
         ctx.current_menu_bar.height = height_px;
         ctx.current_menu_bar.total_size_x = 0.0f;
         ctx.commandRecorder = XGUI_COMMAND_RECORDER_DEFAULT;
@@ -1065,9 +1095,9 @@ namespace xgui
         Context& ctx = Context::get();
         ctx.commandRecorder = XGUI_COMMAND_RECORDER_MENU;
 
-        const f32 x_size = internal::getTextWidth(text) + ctx.style.menu_bar_margin;
+        const f32 x_size = internal::getTextWidth(text) + ctx.style.menuBar.padding;
         const u32 id = internal::hashString(text);
-        Rect rect = { ctx.current_menu_bar.total_size_x + ctx.style.menu_bar_margin, 0.0f, x_size, ctx.current_menu_bar.height };
+        Rect rect = { ctx.current_menu_bar.total_size_x + ctx.style.menuBar.padding, 0.0f, x_size, ctx.current_menu_bar.height };
         const bool is_hovered = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, rect);
 
         // Handle interaction
@@ -1089,11 +1119,11 @@ namespace xgui
         }
 
         // Render
-        Colors::Color color = Colors::MenuBarItem;
+        UIState::State state = UIState::Default;
         if (ctx.active_id == id)
-            color = Colors::MenuBarItemClicked;
+            state = UIState::Pressed;
         else if (ctx.hot_id == id && is_hovered)
-            color = Colors::MenuBarItemHover;
+            state = UIState::Hovered;
 
         f32 text_width = internal::getTextWidth(text);
         f32 text_height = s_context->text_size / 2.0f;
@@ -1101,7 +1131,7 @@ namespace xgui
         f32 text_x = rect.x + (rect.w - text_width) * 0.5f;
         f32 text_y = rect.y + (rect.h + text_height) * 0.5f;
 
-        internal::renderRect(rect, color, 0.0f);
+        internal::renderRect(rect, ctx.style.menuBarItem, state);
         internal::renderText(text, text_x, text_y, Colors::Text);
 
         ctx.current_menu_bar.total_size_x += x_size;
@@ -1124,25 +1154,6 @@ namespace xgui
         y -= (ctx.text_size / 2.0f);
 
         internal::renderText(text, x, y, Colors::Text);
-    }
-
-    void bringCurrentWindowToFront()
-    {
-        Context& ctx = Context::get();
-
-        for (auto& wdw : windows)
-        {
-            wdw.focused = false;
-        }
-        ctx.current_window->focused = true;
-        
-        std::vector<Window>::iterator it = std::find(windows.begin(), windows.end(), *ctx.current_window);
-
-        // assuming current window is not null, that would be strange
-        // reorder current window to the last one so it's drawn last
-        Window tmp = *it;
-        windows.erase(it);
-        windows.push_back(tmp);
     }
 
     i32 menu(MenuItem* items, i32 count, f32 x, f32 y, i32 depth)
@@ -1183,11 +1194,11 @@ namespace xgui
             if (hover && ctx.active_id == 0)
             {
                 ctx.hot_id = id;
-                internal::renderRect(itemRect, Colors::MenuHover, 0.0f);
+                internal::renderRect(itemRect, ctx.style.menu, UIState::Hovered);
             }
             else
             {
-                internal::renderRect(itemRect, Colors::Menu, 0.0f);
+                internal::renderRect(itemRect, ctx.style.menu, UIState::Default);
             }
 
             internal::renderText(item.label, x + 6.0f, itemRect.y + itemHeight - 6.0f, Colors::White);
@@ -1408,18 +1419,19 @@ namespace xgui
             return x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h;
         }
 
-        void renderRect(const Rect& rect, const Colors::Color& color, f32 corner_radius)
+        void renderRect(const Rect& rect, const Styles::RectStyle& rectStyle, UIState::State uiState)
         {
             xgui_render_command cmd{};
             cmd.rect = rect;
-            cmd.color = color;
             cmd.submission_id = global_submission_counter++;
-            cmd.corner_radius = corner_radius;
+            cmd.rect_style = rectStyle;
             cmd.render_type = XGUI_RENDER_TYPE_RECT;
 
             auto& ctx = Context::get();
             cmd.clip_rect = ctx.current_clip;
             cmd.use_clip = ctx.clip;
+
+            cmd.ui_state = uiState;
 
             pushCommand(cmd);
         }

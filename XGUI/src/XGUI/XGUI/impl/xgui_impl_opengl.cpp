@@ -111,7 +111,7 @@ namespace xgui
 
                 if (!vertexShaderSource || !fragmentShaderSource) { return false; }
 
-                ctx.sdf_button_shader_program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
+                ctx.sdf_box_shader_program = createShaderProgram(vertexShaderSource, fragmentShaderSource);
 
                 free((void*)vertexShaderSource);
                 free((void*)fragmentShaderSource);
@@ -146,14 +146,14 @@ namespace xgui
                 free((void*)vertexShaderSource);
                 free((void*)fragmentShaderSource);
 
-                glGenVertexArrays(1, &ctx.sdf_button_vao);
-                glGenBuffers(1, &ctx.sdf_button_vbo);
-                glGenBuffers(1, &ctx.sdf_button_ebo);
+                glGenVertexArrays(1, &ctx.sdf_box_vao);
+                glGenBuffers(1, &ctx.sdf_box_vbo);
+                glGenBuffers(1, &ctx.sdf_box_ebo);
                 // bind the Vertex Array Object first, then bind and set vertex buffer(s), and then configure vertex attributes(s).
-                glBindVertexArray(ctx.sdf_button_vao);
+                glBindVertexArray(ctx.sdf_box_vao);
 
-                glBindBuffer(GL_ARRAY_BUFFER, ctx.sdf_button_vbo);
-                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ctx.sdf_button_ebo);
+                glBindBuffer(GL_ARRAY_BUFFER, ctx.sdf_box_vbo);
+                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ctx.sdf_box_ebo);
 
                 glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 2 * sizeof(f32), (void*)0);
                 glEnableVertexAttribArray(0);
@@ -209,7 +209,7 @@ namespace xgui
                 // setup key-value map
                 ctx.projection_updated_map.keys[0] = ctx.image_shader_program;
                 ctx.projection_updated_map.keys[1] = ctx.primitive_shader_program;
-                ctx.projection_updated_map.keys[2] = ctx.sdf_button_shader_program;
+                ctx.projection_updated_map.keys[2] = ctx.sdf_box_shader_program;
                 ctx.projection_updated_map.keys[3] = ctx.sdf_text_shader_program;
 
                 return true;
@@ -218,7 +218,7 @@ namespace xgui
             void shutdown()
             {
                 Context& ctx = Context::get();
-                glDeleteProgram(ctx.sdf_button_shader_program);
+                glDeleteProgram(ctx.sdf_box_shader_program);
             }
 
             void beginFrame()
@@ -247,34 +247,140 @@ namespace xgui
 
             void renderRect(Context& ctx, xgui_render_command& cmd)
             {
-                updateProgramAndMatrix(ctx, ctx.sdf_button_shader_program);
+                const u32 program = ctx.sdf_box_shader_program;
 
-                // Bind shader and set uniforms
-                glUniform4fv(glGetUniformLocation(ctx.sdf_button_shader_program, "color"), 1, &cmd.color.r);
-                glUniform1f(glGetUniformLocation(ctx.sdf_button_shader_program, "cornerRadius"), cmd.corner_radius);
-                glUniform2f(glGetUniformLocation(ctx.sdf_button_shader_program, "rectSize"), cmd.rect.w, cmd.rect.h);
-                glUniform2f(glGetUniformLocation(ctx.sdf_button_shader_program, "rectPos"), cmd.rect.x, cmd.rect.y);
-                glUniform1f(glGetUniformLocation(ctx.sdf_button_shader_program, "screenHeight"), ctx.screen_height);
+                updateProgramAndMatrix(ctx, program);
 
-                // Generate vertices based on actual rectangle dimensions
-                f32 vertices[] = {
-                    cmd.rect.x + cmd.rect.w, cmd.rect.y,            // top-right
-                    cmd.rect.x + cmd.rect.w, cmd.rect.y + cmd.rect.h,   // bottom-right
-                    cmd.rect.x,          cmd.rect.y + cmd.rect.h,   // bottom-left
-                    cmd.rect.x,          cmd.rect.y,   // top-left
+                const Styles::RectStyle& style = cmd.rect_style;
+
+                const Colors::Color* stateColor = nullptr;
+
+                switch (cmd.ui_state)
+                {
+                    case UIState::Default:
+                    {
+                        stateColor = &style.defaultState;
+                        break;
+                    }
+                    case UIState::Hovered:
+                    {
+                        stateColor = &style.hoveredState;
+                        break;
+                    }
+                    case UIState::Pressed:
+                    {
+                        stateColor = &style.pressedState;
+                        break;
+                    }
+                    default:
+                    {
+                        // should never happen
+                        stateColor = &style.defaultState;
+                        break;
+                    }
+                }
+
+                glUniform2f(
+                    glGetUniformLocation(program, "rectPos"),
+                    cmd.rect.x,
+                    cmd.rect.y
+                );
+
+                glUniform2f(
+                    glGetUniformLocation(program, "rectSize"),
+                    cmd.rect.w,
+                    cmd.rect.h
+                );
+
+                glUniform1f(
+                    glGetUniformLocation(program, "cornerRadius"),
+                    style.corner_radius
+                );
+
+                glUniform4fv(
+                    glGetUniformLocation(program, "color"),
+                    1,
+                    &stateColor->r
+                );
+
+                glUniform1i(
+                    glGetUniformLocation(program, "gradientEnabled"),
+                    style.gradient.enabled
+                );
+
+                glUniform4fv(
+                    glGetUniformLocation(program, "gradientTop"),
+                    1,
+                    &style.gradient.top.r
+                );
+
+                glUniform4fv(
+                    glGetUniformLocation(program, "gradientBottom"),
+                    1,
+                    &style.gradient.bottom.r
+                );
+
+                glUniform1i(
+                    glGetUniformLocation(program, "borderEnabled"),
+                    style.border.enabled
+                );
+
+                glUniform1f(
+                    glGetUniformLocation(program, "borderWidth"),
+                    style.border.width
+                );
+
+                glUniform4fv(
+                    glGetUniformLocation(program, "borderColor"),
+                    1,
+                    &style.border.color.r
+                );
+
+                glUniform1f(
+                    glGetUniformLocation(program, "screenHeight"),
+                    ctx.screen_height
+                );
+
+                // Existing quad...
+                f32 vertices[] =
+                {
+                    cmd.rect.x + cmd.rect.w, cmd.rect.y,
+                    cmd.rect.x + cmd.rect.w, cmd.rect.y + cmd.rect.h,
+                    cmd.rect.x,              cmd.rect.y + cmd.rect.h,
+                    cmd.rect.x,              cmd.rect.y
                 };
 
-                u32 indices[] = { 0, 1, 3, 1, 2, 3 };
+                u32 indices[] =
+                {
+                    0, 1, 3,
+                    1, 2, 3
+                };
 
-                // Upload and draw
-                glBindVertexArray(ctx.sdf_button_vao);
-                glBindBuffer(GL_ARRAY_BUFFER, ctx.sdf_button_vbo);
-                glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_DYNAMIC_DRAW);
+                glBindVertexArray(ctx.sdf_box_vao);
 
-                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ctx.sdf_button_ebo);
-                glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_DYNAMIC_DRAW);
+                glBindBuffer(GL_ARRAY_BUFFER, ctx.sdf_box_vbo);
+                glBufferData(
+                    GL_ARRAY_BUFFER,
+                    sizeof(vertices),
+                    vertices,
+                    GL_DYNAMIC_DRAW
+                );
 
-                glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
+                glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, ctx.sdf_box_ebo);
+                glBufferData(
+                    GL_ELEMENT_ARRAY_BUFFER,
+                    sizeof(indices),
+                    indices,
+                    GL_DYNAMIC_DRAW
+                );
+
+                glDrawElements(
+                    GL_TRIANGLES,
+                    6,
+                    GL_UNSIGNED_INT,
+                    nullptr
+                );
+
                 glBindVertexArray(0);
             }
 

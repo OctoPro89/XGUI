@@ -19,6 +19,17 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="include\XGUI\impl\xgui_impl_opengl.h" />
+    <ClInclude Include="include\XGUI\xgui.h" />
+    <ClInclude Include="include\XGUI\xgui_colors.h" />
+    <ClInclude Include="include\XGUI\xgui_common.h" />
+    <ClInclude Include="include\XGUI\xgui_core.h" />
+    <ClInclude Include="include\XGUI\xgui_font.h" />
+    <ClInclude Include="include\XGUI\xgui_image.h" />
+    <ClInclude Include="include\XGUI\xgui_rendering_engine.h" />
+    <ClInclude Include="include\XGUI\xgui_style.h" />
+    <ClInclude Include="include\XGUI\ximage.h" />
+    <ClInclude Include="include\XGUI\xtruetype.h" />
     <ClInclude Include="src\Filesystem.h" />
     <ClInclude Include="src\GLMath.h" />
     <ClInclude Include="src\Window\Win32Window.h" />
@@ -35,6 +46,7 @@
     <ClCompile Include="src\XGUI\XGUI\xgui_core.cpp" />
     <ClCompile Include="src\XGUI\XGUI\xgui_font.cpp" />
     <ClCompile Include="src\XGUI\XGUI\xgui_image.cpp" />
+    <ClCompile Include="src\XGUI\XGUI\xgui_style.cpp" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>

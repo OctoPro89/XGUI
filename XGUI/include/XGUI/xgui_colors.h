@@ -7,44 +7,14 @@ namespace xgui {
     namespace Colors {
         struct Color {
             f32 r, g, b, a;
+
+            constexpr Color(f32 _r, f32 _g, f32 _b, f32 _a) : r(_r), g(_g), b(_b), a(_a) {}
+            Color() = default;
         };
 
         // Global colors
         extern Color White;
         extern Color Text;
-
-        // Button colors
-        extern Color ButtonHover;
-        extern Color ButtonClicked;
-        extern Color Button;
-
-        // Slider colors
-        extern Color Slider;
-        extern Color SliderHover;
-        extern Color SliderClicked;
-        extern Color SliderKnob;
-
-        // Checkbox colors
-        extern Color Checkbox;
-        extern Color CheckboxHover;
-        extern Color CheckboxClicked;
-
-        // Textbox colors
-        extern Color TextboxFocused;
-        extern Color TextboxUnfocused;
-        extern Color TextboxSelection;
-        extern Color TextboxHover;
-
-        // Menu bar colors
-        extern Color MenuBar;
-        extern Color MenuBarItem;
-        extern Color MenuBarItemHover;
-        extern Color MenuBarItemClicked;
-
-        // Menu colors
-        extern Color Menu;
-        extern Color MenuHover;
-        extern Color MenuClicked;
     }
 }
 
