@@ -1,35 +1,3 @@
-/*
-#version 330 core
-
-uniform float screenHeight;
-uniform float cornerRadius;
-uniform vec4 color;
-uniform vec2 rectPos;
-uniform vec2 rectSize;
-
-out vec4 FragColor;
-
-float roundedBoxSDF(vec2 p, vec2 b, float r) {
-    return length(max(abs(p) - b + r, 0.0)) - r;
-}
-
-void main() {
-    vec2 fragPos = vec2(gl_FragCoord.x, screenHeight - gl_FragCoord.y);
-
-    vec2 halfSize = rectSize * 0.5;
-    vec2 center = rectPos + halfSize;            // Center of rectangle
-
-    float edgeSoftness = 0.5;
-
-    vec2 p = fragPos - center;
-
-    float dist = roundedBoxSDF(p, halfSize, cornerRadius);
-    float alpha = 1.0 - smoothstep(0.0, edgeSoftness, dist);
-
-    FragColor = vec4(color.rgb, alpha * color.a);
-}
-*/
-
 #version 330 core
 
 uniform float screenHeight;
@@ -37,7 +5,11 @@ uniform float screenHeight;
 uniform vec2 rectPos;
 uniform vec2 rectSize;
 
-uniform float cornerRadius;
+// x = top-left
+// y = top-right
+// z = bottom-right
+// w = bottom-left
+uniform vec4 cornerRadius;
 
 uniform vec4 color;
 
@@ -46,116 +18,202 @@ uniform vec4 gradientTop;
 uniform vec4 gradientBottom;
 
 uniform bool borderEnabled;
-uniform float borderWidth;
+
+// x = top
+// y = right
+// z = bottom
+// w = left
+uniform vec4 borderWidth;
 uniform vec4 borderColor;
 
 out vec4 FragColor;
 
 
-float roundedBoxSDF(vec2 p, vec2 b, float r)
+float roundedBoxSDF(vec2 p, vec2 b, vec4 r)
 {
-    vec2 q = abs(p) - b + r;
-    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+	float radius;
+
+	if (p.x < 0.0)
+	{
+		radius = (p.y < 0.0) ? r.x : r.w;
+	}
+	else
+	{
+		radius = (p.y < 0.0) ? r.y : r.z;
+	}
+
+	vec2 q = abs(p) - b + vec2(radius);
+
+	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+}
+
+
+vec4 clampCornerRadius(vec4 radius, vec2 halfSize)
+{
+	radius = max(radius, vec4(0.0));
+
+	radius = min(
+		radius,
+		vec4(halfSize.x)
+	);
+
+	radius = min(
+		radius,
+		vec4(halfSize.y)
+	);
+
+	return radius;
 }
 
 
 void main()
 {
-    // Convert OpenGL's bottom-left coordinate system
-    // into XGUI's top-left coordinate system.
-    vec2 fragPos = vec2(
-        gl_FragCoord.x,
-        screenHeight - gl_FragCoord.y
-    );
+	vec2 fragPos = vec2(
+		gl_FragCoord.x,
+		screenHeight - gl_FragCoord.y
+	);
 
-    vec2 halfSize = rectSize * 0.5;
-    vec2 center = rectPos + halfSize;
+	vec2 halfSize = rectSize * 0.5;
+	vec2 center = rectPos + halfSize;
 
-    vec2 p = fragPos - center;
+	vec2 p = fragPos - center;
 
-    float radius = min(
-        cornerRadius,
-        min(halfSize.x, halfSize.y)
-    );
+	// --------------------------------------------------
+	// Outer rounded rectangle
+	// --------------------------------------------------
 
-    float dist = roundedBoxSDF(
-        p,
-        halfSize,
-        radius
-    );
+	vec4 outerRadius = clampCornerRadius(
+		cornerRadius,
+		halfSize
+	);
 
-    // Screen-space antialiasing.
-    float aa = max(fwidth(dist), 0.5);
+	float outerDist = roundedBoxSDF(
+		p,
+		halfSize,
+		outerRadius
+	);
 
-    // Inside of the rounded rectangle.
-    float fillAlpha =
-        1.0 - smoothstep(0.0, aa, dist);
+	float aa = max(fwidth(outerDist), 0.5);
 
-
-    // --------------------------------------------------
-    // Fill
-    // --------------------------------------------------
-
-    vec4 fillColor = color;
-
-    if (gradientEnabled)
-    {
-        float t = clamp(
-            (fragPos.y - rectPos.y) / rectSize.y,
-            0.0,
-            1.0
-        );
-
-        fillColor = mix(
-            gradientTop,
-            gradientBottom,
-            t
-        );
-    }
+	float fillAlpha = 1.0 - smoothstep(
+		0.0,
+		aa,
+		outerDist
+	);
 
 
-    // --------------------------------------------------
-    // Border
-    // --------------------------------------------------
+	// --------------------------------------------------
+	// Fill
+	// --------------------------------------------------
 
-    vec4 finalColor = fillColor;
+	vec4 fillColor = color;
 
-    if (borderEnabled && borderWidth > 0.0)
-    {
-        // Distance from the inner edge of the border.
-        float innerDist = dist + borderWidth;
+	if (gradientEnabled)
+	{
+		float t = clamp(
+			(fragPos.y - rectPos.y) / rectSize.y,
+			0.0,
+			1.0
+		);
 
-        float innerAlpha =
-            1.0 - smoothstep(
-                0.0,
-                aa,
-                innerDist
-            );
-
-        // Border occupies the region between
-        // the outside and inside edges.
-        float borderAlpha =
-            clamp(
-                fillAlpha - innerAlpha,
-                0.0,
-                1.0
-            );
-
-        finalColor = mix(
-            borderColor,
-            fillColor,
-            innerAlpha
-        );
-
-        finalColor.a =
-            max(
-                borderAlpha * borderColor.a,
-                innerAlpha * fillColor.a
-            );
-    }
+		fillColor = mix(
+			gradientTop,
+			gradientBottom,
+			t
+		);
+	}
 
 
-    finalColor.a *= fillAlpha;
+	// --------------------------------------------------
+	// Border
+	// --------------------------------------------------
 
-    FragColor = finalColor;
+	vec4 finalColor = fillColor;
+
+	if (borderEnabled)
+	{
+		vec4 widths = max(
+			borderWidth,
+			vec4(0.0)
+		);
+
+		float maxHorizontal = min(
+			halfSize.x,
+			min(widths.y, widths.w)
+		);
+
+		float maxVertical = min(
+			halfSize.y,
+			min(widths.x, widths.z)
+		);
+
+		// Inset the inner rectangle independently on
+		// each side.
+		vec2 innerHalfSize = halfSize - vec2(
+			(widths.w + widths.y) * 0.5,
+			(widths.x + widths.z) * 0.5
+		);
+
+		innerHalfSize = max(
+			innerHalfSize,
+			vec2(0.001)
+		);
+
+		// Shift the inner rectangle so asymmetric borders
+		// remain aligned with the corresponding outer edges.
+		vec2 innerCenterOffset = vec2(
+			(widths.w - widths.y) * 0.5,
+			(widths.x - widths.z) * 0.5
+		);
+
+		vec2 innerP = p - innerCenterOffset;
+
+		// Each inner corner is reduced by the two border
+		// widths touching that corner.
+		vec4 innerRadius = vec4(
+			max(outerRadius.x - max(widths.x, widths.w), 0.0),
+			max(outerRadius.y - max(widths.x, widths.y), 0.0),
+			max(outerRadius.z - max(widths.z, widths.y), 0.0),
+			max(outerRadius.w - max(widths.z, widths.w), 0.0)
+		);
+
+		innerRadius = clampCornerRadius(
+			innerRadius,
+			innerHalfSize
+		);
+
+		float innerDist = roundedBoxSDF(
+			innerP,
+			innerHalfSize,
+			innerRadius
+		);
+
+		float innerAlpha = 1.0 - smoothstep(
+			0.0,
+			aa,
+			innerDist
+		);
+
+		float borderAlpha = clamp(
+			fillAlpha - innerAlpha,
+			0.0,
+			1.0
+		);
+
+		finalColor = mix(
+			borderColor,
+			fillColor,
+			innerAlpha
+		);
+
+		finalColor.a = max(
+			borderAlpha * borderColor.a,
+			innerAlpha * fillColor.a
+		);
+	}
+
+
+	finalColor.a *= fillAlpha;
+
+	FragColor = finalColor;
 }

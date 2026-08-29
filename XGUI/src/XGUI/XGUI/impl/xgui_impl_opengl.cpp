@@ -252,32 +252,22 @@ namespace xgui
                 updateProgramAndMatrix(ctx, program);
 
                 const Styles::RectStyle& style = cmd.rect_style;
-
-                const Colors::Color* stateColor = nullptr;
+                const Styles::RectStateStyle* stateStyle = nullptr;
 
                 switch (cmd.ui_state)
                 {
-                    case UIState::Default:
-                    {
-                        stateColor = &style.defaultState;
-                        break;
-                    }
-                    case UIState::Hovered:
-                    {
-                        stateColor = &style.hoveredState;
-                        break;
-                    }
-                    case UIState::Pressed:
-                    {
-                        stateColor = &style.pressedState;
-                        break;
-                    }
-                    default:
-                    {
-                        // should never happen
-                        stateColor = &style.defaultState;
-                        break;
-                    }
+                case UIState::Hovered:
+                    stateStyle = &style.hoveredState;
+                    break;
+
+                case UIState::Pressed:
+                    stateStyle = &style.pressedState;
+                    break;
+
+                case UIState::Default:
+                default:
+                    stateStyle = &style.defaultState;
+                    break;
                 }
 
                 glUniform2f(
@@ -292,49 +282,56 @@ namespace xgui
                     cmd.rect.h
                 );
 
-                glUniform1f(
+                glUniform4f(
                     glGetUniformLocation(program, "cornerRadius"),
-                    style.corner_radius
+                    style.corner_radius.top_left,
+                    style.corner_radius.top_right,
+                    style.corner_radius.bottom_right,
+                    style.corner_radius.bottom_left
                 );
 
                 glUniform4fv(
                     glGetUniformLocation(program, "color"),
                     1,
-                    &stateColor->r
+                    &stateStyle->color.r
                 );
 
                 glUniform1i(
                     glGetUniformLocation(program, "gradientEnabled"),
-                    style.gradient.enabled
+                    stateStyle->gradient.enabled
                 );
 
                 glUniform4fv(
                     glGetUniformLocation(program, "gradientTop"),
                     1,
-                    &style.gradient.top.r
+                    &stateStyle->gradient.top.r
                 );
 
                 glUniform4fv(
                     glGetUniformLocation(program, "gradientBottom"),
                     1,
-                    &style.gradient.bottom.r
+                    &stateStyle->gradient.bottom.r
                 );
 
                 glUniform1i(
                     glGetUniformLocation(program, "borderEnabled"),
-                    style.border.enabled
+                    stateStyle->border.enabled
                 );
 
-                glUniform1f(
+                glUniform4f(
                     glGetUniformLocation(program, "borderWidth"),
-                    style.border.width
+                    stateStyle->border.top_width,
+                    stateStyle->border.right_width,
+                    stateStyle->border.bottom_width,
+                    stateStyle->border.left_width
                 );
 
                 glUniform4fv(
                     glGetUniformLocation(program, "borderColor"),
                     1,
-                    &style.border.color.r
+                    &stateStyle->border.color.r
                 );
+
 
                 glUniform1f(
                     glGetUniformLocation(program, "screenHeight"),

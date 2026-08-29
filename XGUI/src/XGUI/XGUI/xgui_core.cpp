@@ -1181,6 +1181,19 @@ namespace xgui
 
         i32 clickedIndex = -1;
 
+        // NOTE: Only first and last menu item should have corner radii & border (at least in default state) applied
+        static f32 last_corner_radius[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        last_corner_radius[0] = ctx.style.menu.corner_radius.top_left;
+        last_corner_radius[1] = ctx.style.menu.corner_radius.top_right;
+        last_corner_radius[2] = ctx.style.menu.corner_radius.bottom_right;
+        last_corner_radius[3] = ctx.style.menu.corner_radius.bottom_left;
+
+        static f32 last_border_width[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        last_border_width[0] = ctx.style.menu.defaultState.border.top_width;
+        last_border_width[1] = ctx.style.menu.defaultState.border.right_width;
+        last_border_width[2] = ctx.style.menu.defaultState.border.bottom_width;
+        last_border_width[3] = ctx.style.menu.defaultState.border.left_width;
+
         for (i32 i = 0; i < count; ++i)
         {
             MenuItem& item = items[i];
@@ -1190,6 +1203,27 @@ namespace xgui
             u32 id = internal::hashString(parsed.id_part);
 
             // Background
+            if (i == 0)
+            {
+                memset(&ctx.style.menu.corner_radius, 0, sizeof(Styles::CornerRadius));
+                ctx.style.menu.corner_radius.top_left = last_corner_radius[2];
+                ctx.style.menu.corner_radius.top_right = last_corner_radius[3];
+                ctx.style.menu.defaultState.border.bottom_width = 0.0f;
+            }
+            else
+            {
+                if (i < count - 1)
+                {
+                    ctx.style.menu.corner_radius.bottom_left = 0.0f;
+                    ctx.style.menu.corner_radius.bottom_right = 0.0f;
+                    ctx.style.menu.defaultState.border.bottom_width = 0.0f;
+                    ctx.style.menu.defaultState.border.top_width = 0.0f;
+                }
+                ctx.style.menu.defaultState.border.top_width = 0.0f;
+                ctx.style.menu.corner_radius.top_left = 0.0f;
+                ctx.style.menu.corner_radius.top_right = 0.0f;
+            }
+
             bool hover = internal::isPointInRect(ctx.input.mouse_pos.x, ctx.input.mouse_pos.y, itemRect);
             if (hover && ctx.active_id == 0)
             {
@@ -1200,6 +1234,9 @@ namespace xgui
             {
                 internal::renderRect(itemRect, ctx.style.menu, UIState::Default);
             }
+
+            memcpy(&ctx.style.menu.corner_radius, last_corner_radius, sizeof(f32) * 4);
+            memcpy(&ctx.style.menu.defaultState.border.top_width, last_border_width, sizeof(f32) * 4);
 
             internal::renderText(item.label, x + 6.0f, itemRect.y + itemHeight - 6.0f, Colors::White);
 

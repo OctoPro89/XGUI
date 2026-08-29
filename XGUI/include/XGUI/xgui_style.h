@@ -40,11 +40,38 @@ namespace xgui
 			};
 		};
 
+		struct CornerRadius
+		{
+			f32 top_left = 0.0f;
+			f32 top_right = 0.0f;
+			f32 bottom_right = 0.0f;
+			f32 bottom_left = 0.0f;
+		};
+
+		struct ShadowStyle
+		{
+			bool enabled = false;
+
+			Colors::Color color = Colors::Color(0.0f, 0.0f, 0.0f, 0.35f);
+
+			f32 blur = 12.0f;
+
+			f32 offset_x = 0.0f;
+			f32 offset_y = 4.0f;
+
+			f32 spread = 0.0f;
+		};
+
 		struct BorderStyle
 		{
 			bool enabled = false;
+
 			Colors::Color color = Colors::Color(0.0f, 0.0f, 0.0f, 1.0f);
-			f32 width = 1.0f;
+
+			f32 top_width = 1.0f;
+			f32 right_width = 1.0f;
+			f32 bottom_width = 1.0f;
+			f32 left_width = 1.0f;
 		};
 
 		struct GradientStyle
@@ -55,16 +82,22 @@ namespace xgui
 			Colors::Color bottom = Colors::Color(1.0f, 1.0f, 1.0f, 1.0f);
 		};
 
-		struct RectStyle
+		struct RectStateStyle
 		{
-			Colors::Color defaultState = Colors::Color(1.0f, 1.0f, 1.0f, 1.0f);
-			Colors::Color hoveredState = Colors::Color(1.0f, 1.0f, 1.0f, 1.0f);
-			Colors::Color pressedState = Colors::Color(1.0f, 1.0f, 1.0f, 1.0f);
-
-			f32 corner_radius = 0.0f;
-
+			Colors::Color color = Colors::Color(1.0f, 1.0f, 1.0f, 1.0f);
 			GradientStyle gradient{};
 			BorderStyle border{};
+		};
+
+		struct RectStyle
+		{
+			RectStateStyle defaultState{};
+			RectStateStyle hoveredState{};
+			RectStateStyle pressedState{};
+
+			CornerRadius corner_radius{};
+
+			ShadowStyle shadow{};
 		};
 
 		struct MenuBarStyle
